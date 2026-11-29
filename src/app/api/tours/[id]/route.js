@@ -4,6 +4,7 @@ import { recalcTourNet, recalcTourFromPayers } from '@/lib/netCalc'
 import { syncTourToCalendar, deleteTourFromCalendar } from '@/lib/calendar'
 import { syncAccountingTransaction } from '@/lib/accountingSync'
 import { findConflictingTours } from '@/lib/collisions'
+import { readPdf } from '@/lib/pdfStorage'
 
 export async function GET(request, { params }) {
   try {
@@ -16,9 +17,10 @@ export async function GET(request, { params }) {
     // Every completed signing produces a permanently stored PDF (see
     // src/app/api/sign/complete/route.js) — surface its link here so the
     // tour page can show it instead of it only ever existing as an email
-    // attachment.
+    // attachment. Tokens signed before that persistence existed have no
+    // stored file — skip those rather than show a link that 404s.
     const signedDocs = readCsv('sign_tokens.csv')
-      .filter(t => t.tour_id === params.id && t.status === 'signed')
+      .filter(t => t.tour_id === params.id && t.status === 'signed' && readPdf(`S${t.id}`))
       .map(t => ({
         id: t.id,
         payment_request_id: t.payment_request_id || '',
