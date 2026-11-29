@@ -40,6 +40,7 @@ export default function TourDetailPage() {
   const { data: session } = useSession();
   const isViewer = session?.user?.role === "viewer";
   const [tour, setTour] = useState(null);
+  const [signedDocs, setSignedDocs] = useState([]);
   const [expenses, setExpenses] = useState([]);
   const [suppliers, setSuppliers] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -88,6 +89,7 @@ export default function TourDetailPage() {
       fetch(`/api/tours/${id}/payment-requests`).then((r) => r.json()),
     ]).then(([tourData, suppliersData, productsData, paymentRequestsData]) => {
       setTour(tourData);
+      setSignedDocs(Array.isArray(tourData.signedDocs) ? tourData.signedDocs : []);
       setExpenses(tourData.expenses || []);
       setSuppliers(Array.isArray(suppliersData) ? suppliersData : []);
       setProducts(Array.isArray(productsData) ? productsData : []);
@@ -745,6 +747,44 @@ export default function TourDetailPage() {
           })}
         </div>
       </div>
+
+      {/* Signed documents — each completed signing (src/app/api/sign/complete)
+          persists its own PDF; surfaced here so it's never only an email
+          attachment someone has to go dig up. */}
+      {signedDocs.length > 0 && (
+        <div className="card p-4">
+          <h3 className="font-semibold text-stone-700 text-sm mb-3">
+            מסמכים חתומים
+          </h3>
+          <div className="flex flex-col gap-2">
+            {signedDocs.map((doc) => {
+              const pr = doc.payment_request_id
+                ? paymentRequests.find((p) => p.id === doc.payment_request_id)
+                : null;
+              const label = pr ? pr.client_name : tour.client_name;
+              const signedAt = doc.signed_at
+                ? new Date(doc.signed_at).toLocaleDateString("he-IL")
+                : "";
+              return (
+                <a
+                  key={doc.id}
+                  href={doc.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center justify-between bg-stone-50 hover:bg-stone-100 rounded-lg px-4 py-2 text-sm transition-colors"
+                >
+                  <span className="text-stone-700">
+                    📄 הזמנה חתומה — {label}
+                  </span>
+                  <span className="text-stone-400 text-xs">
+                    {signedAt ? `נחתם ${signedAt}` : ""}
+                  </span>
+                </a>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 space-y-4">

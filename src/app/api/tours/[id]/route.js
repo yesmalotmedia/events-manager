@@ -12,7 +12,21 @@ export async function GET(request, { params }) {
     if (!tour) return Response.json({ error: 'לא נמצא' }, { status: 404 })
 
     const expenses = readCsv('expenses.csv').filter(e => e.tour_id === params.id)
-    return Response.json({ ...tour, expenses })
+
+    // Every completed signing produces a permanently stored PDF (see
+    // src/app/api/sign/complete/route.js) — surface its link here so the
+    // tour page can show it instead of it only ever existing as an email
+    // attachment.
+    const signedDocs = readCsv('sign_tokens.csv')
+      .filter(t => t.tour_id === params.id && t.status === 'signed')
+      .map(t => ({
+        id: t.id,
+        payment_request_id: t.payment_request_id || '',
+        signed_at: t.signed_at,
+        url: `/api/doc/S${t.id}`,
+      }))
+
+    return Response.json({ ...tour, expenses, signedDocs })
   } catch (e) {
     return Response.json({ error: e.message }, { status: 500 })
   }

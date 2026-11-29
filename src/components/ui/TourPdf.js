@@ -76,6 +76,48 @@ export function TourPdfDocument({
   const title = getDocTitle(tour.event_type, docType);
   const pricing = getItemizedPricing(tour, expenses, suppliers);
 
+  const rows = [
+    { label: "שם המזמין", value: tour.client_name },
+    { label: "ח.פ / מס עמותה", value: tour.client_id },
+    { label: "שם איש קשר", value: tour.contact_name },
+    { label: "טלפון", value: tour.contact_phone },
+    { label: "מייל", value: tour.contact_email },
+    { label: "תיאור משתתפים", value: tour.participants_desc },
+    { label: "מספר משתתפים", value: tour.num_participants },
+    { label: "אירוע", value: tour.event_type },
+    { label: "הערות", value: tour.notes },
+    { label: "תאריך", value: tour.date },
+    { label: "שעה", value: tour.time },
+    { label: "מיקום", value: tour.location },
+    { label: "אופן תשלום", value: tour.payment_method },
+    {
+      label: 'סה"כ תשלום',
+      value: tour.total_amount
+        ? parseFloat(tour.total_amount).toLocaleString("he-IL") + ' ש"ח'
+        : "",
+    },
+  ].filter(
+    (r) => r.value && String(r.value).trim() !== "" && String(r.value) !== "0",
+  );
+
+  const cancelTerms = getCancelTerms(tour.event_type);
+
+  // A signed order has the same content as an unsigned one plus the
+  // signature block, and the few extra line-items a real event can carry
+  // (several tastings/add-ons, a long notes field, a split payer) are
+  // exactly what used to spill a near-empty second page. Rather than fix
+  // one layout for one tour, scale every font size and vertical gap down
+  // smoothly once the content is denser than what fits comfortably at
+  // full size — tuned empirically against the longest real orders.
+  const totalLines =
+    rows.length +
+    pricing.tastings.length +
+    pricing.addOns.length +
+    (isOrder ? cancelTerms.length : 0);
+  const scale = totalLines > 20 ? Math.max(0.72, 20 / totalLines) : 1;
+  const f = (base) => Math.round(base * scale * 10) / 10;
+  const p = (base) => Math.round(base * scale);
+
   const s = StyleSheet.create({
     page: { fontFamily: "Hebrew", backgroundColor: "#fff", padding: 0 },
     header: {
@@ -104,13 +146,13 @@ export function TourPdfDocument({
     },
     hBadgeTxt: { color: C.badgeTxt, fontSize: 8, fontWeight: 700 },
     divBar: { height: 3, backgroundColor: C.divider },
-    body: { paddingHorizontal: 36, paddingTop: 16, paddingBottom: 56 },
+    body: { paddingHorizontal: 36, paddingTop: p(16), paddingBottom: 56 },
     secTitle: {
-      fontSize: 10,
+      fontSize: f(10),
       fontWeight: 700,
       color: C.accent,
-      marginBottom: 6,
-      paddingBottom: 4,
+      marginBottom: p(6),
+      paddingBottom: p(4),
       borderBottomWidth: 1.5,
       borderBottomColor: C.accentLt,
       textAlign: "right",
@@ -119,19 +161,19 @@ export function TourPdfDocument({
       flexDirection: "row-reverse",
       borderBottomWidth: 1,
       borderBottomColor: "#f1ebe0",
-      paddingVertical: 5,
+      paddingVertical: p(5),
     },
     rowAlt: { backgroundColor: C.bg },
     lCell: {
       width: "35%",
-      fontSize: 8,
+      fontSize: f(8),
       color: C.muted,
       textAlign: "right",
       paddingRight: 3,
     },
     vCell: {
       width: "65%",
-      fontSize: 8.5,
+      fontSize: f(8.5),
       color: C.text,
       fontWeight: 700,
       textAlign: "right",
@@ -139,45 +181,45 @@ export function TourPdfDocument({
     finBox: {
       backgroundColor: C.accentLt,
       borderRadius: 5,
-      padding: 12,
-      marginBottom: 10,
+      padding: p(12),
+      marginBottom: p(10),
       borderWidth: 1,
       borderColor: C.border,
     },
     fRow: {
       flexDirection: "row-reverse",
       justifyContent: "space-between",
-      marginBottom: 4,
+      marginBottom: p(4),
     },
-    fLabel: { fontSize: 8, color: C.muted, textAlign: "right" },
-    fValue: { fontSize: 8, fontWeight: 700, color: C.accent },
+    fLabel: { fontSize: f(8), color: C.muted, textAlign: "right" },
+    fValue: { fontSize: f(8), fontWeight: 700, color: C.accent },
     infoBox: {
       borderWidth: 1,
       borderColor: C.stone,
       borderRadius: 5,
-      padding: 10,
-      marginBottom: 8,
+      padding: p(10),
+      marginBottom: p(8),
       backgroundColor: C.bg,
     },
     iTitle: {
-      fontSize: 8,
+      fontSize: f(8),
       fontWeight: 700,
       color: C.accent,
-      marginBottom: 6,
+      marginBottom: p(6),
       textAlign: "right",
     },
     iLine: {
-      fontSize: 7.5,
+      fontSize: f(7.5),
       color: C.muted,
       textAlign: "right",
-      marginBottom: 3,
+      marginBottom: p(3),
     },
     signBox: {
       borderWidth: 1,
       borderColor: C.border,
       borderRadius: 5,
-      padding: 10,
-      marginBottom: 8,
+      padding: p(10),
+      marginBottom: p(8),
       backgroundColor: "#f8f8f6",
     },
     signRow: {
@@ -186,17 +228,17 @@ export function TourPdfDocument({
       justifyContent: "space-between",
     },
     signText: {
-      fontSize: 8,
+      fontSize: f(8),
       color: C.text,
       textAlign: "right",
       flex: 1,
       paddingLeft: 16,
       lineHeight: 1.6,
     },
-    signNote: { fontSize: 7, color: C.muted, marginTop: 6, textAlign: "right" },
+    signNote: { fontSize: f(7), color: C.muted, marginTop: p(6), textAlign: "right" },
     signImg: {
       width: 130,
-      height: 55,
+      height: Math.round(55 * Math.max(scale, 0.85)),
       objectFit: "contain",
       backgroundColor: "white",
       borderWidth: 1,
@@ -204,7 +246,7 @@ export function TourPdfDocument({
       borderRadius: 3,
     },
     signEmpty: {
-      fontSize: 8,
+      fontSize: f(8),
       color: C.text,
       textAlign: "right",
       lineHeight: 2,
@@ -226,32 +268,6 @@ export function TourPdfDocument({
     ftrTxt: { color: C.muted, fontSize: 7 },
     ftrName: { color: C.accent, fontSize: 7, fontWeight: 700 },
   });
-
-  const rows = [
-    { label: "שם המזמין", value: tour.client_name },
-    { label: "ח.פ / מס עמותה", value: tour.client_id },
-    { label: "שם איש קשר", value: tour.contact_name },
-    { label: "טלפון", value: tour.contact_phone },
-    { label: "מייל", value: tour.contact_email },
-    { label: "תיאור משתתפים", value: tour.participants_desc },
-    { label: "מספר משתתפים", value: tour.num_participants },
-    { label: "אירוע", value: tour.event_type },
-    { label: "הערות", value: tour.notes },
-    { label: "תאריך", value: tour.date },
-    { label: "שעה", value: tour.time },
-    { label: "מיקום", value: tour.location },
-    { label: "אופן תשלום", value: tour.payment_method },
-    {
-      label: 'סה"כ תשלום',
-      value: tour.total_amount
-        ? parseFloat(tour.total_amount).toLocaleString("he-IL") + ' ש"ח'
-        : "",
-    },
-  ].filter(
-    (r) => r.value && String(r.value).trim() !== "" && String(r.value) !== "0",
-  );
-
-  const cancelTerms = getCancelTerms(tour.event_type);
 
   return (
     <Document>

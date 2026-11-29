@@ -3,6 +3,7 @@ import { getSignToken, markTokenSigned } from "@/lib/signTokens";
 import { renderToBuffer } from "@react-pdf/renderer";
 import { TourPdfDocument } from "@/components/ui/TourPdf";
 import { getLogoBuffer } from "@/lib/logoData";
+import { savePdf } from "@/lib/pdfStorage";
 import { Resend } from "resend";
 import { createElement } from "react";
 
@@ -76,6 +77,13 @@ export async function POST(request) {
         /[\/\\:]/g,
         "",
       );
+
+    // Persist the signed PDF under its own sign-token id so it has a
+    // permanent link (same storage/serving convention as accounting PDFs —
+    // see src/lib/pdfStorage.js and src/app/api/doc/[reqId]) instead of
+    // only ever existing as an email attachment that's hard to find again.
+    const docId = `S${tokenRecord.id}`;
+    savePdf(docId, buffer);
 
     // Send to client + me. These are notification emails about a signing
     // that already succeeded (recorded below) — a failed send shouldn't
