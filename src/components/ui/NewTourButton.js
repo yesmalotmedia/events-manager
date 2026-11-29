@@ -4,7 +4,7 @@ import { usePathname } from 'next/navigation'
 
 export default function NewTourButton() {
   const pathname = usePathname()
-  // הצג רק בעמודי סיורים
+  // הצג רק בעמודי אירועים
   if (!pathname.startsWith('/tours')) return null
 
   return (
@@ -14,7 +14,7 @@ export default function NewTourButton() {
       style={{ background: '#B8860B' }}
     >
       <span className="text-lg leading-none">+</span>
-      סיור חדש
+      אירוע חדש
     </Link>
   )
 }

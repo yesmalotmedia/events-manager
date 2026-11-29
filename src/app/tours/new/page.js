@@ -7,7 +7,7 @@ export default function NewTourPage() {
       <div className="flex items-center gap-3">
         <Link href="/tours" className="text-stone-400 hover:text-stone-600 text-sm">← חזרה</Link>
         <div>
-          <h1 className="text-2xl font-bold text-stone-800">סיור חדש</h1>
+          <h1 className="text-2xl font-bold text-stone-800">אירוע חדש</h1>
         </div>
       </div>
       <TourForm />

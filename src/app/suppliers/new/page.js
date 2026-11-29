@@ -11,9 +11,7 @@ export default function NewSupplierPage() {
     phone: "",
     email: "",
     my_rate: "",
-    client_rate: "",
     type: "תוכן",
-    bills_separately: false,
   });
   const [saving, setSaving] = useState(false);
   const set = (f) => (e) => setForm((p) => ({ ...p, [f]: e.target.value }));
@@ -72,25 +70,14 @@ export default function NewSupplierPage() {
               onChange={set("email")}
             />
           </div>
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="label">עלות לי (₪)</label>
-              <input
-                className="input"
-                type="number"
-                value={form.my_rate}
-                onChange={set("my_rate")}
-              />
-            </div>
-            <div>
-              <label className="label">עלות ללקוח (₪)</label>
-              <input
-                className="input"
-                type="number"
-                value={form.client_rate}
-                onChange={set("client_rate")}
-              />
-            </div>
+          <div>
+            <label className="label">עלות אמיתית (₪)</label>
+            <input
+              className="input"
+              type="number"
+              value={form.my_rate}
+              onChange={set("my_rate")}
+            />
           </div>
           <div>
             <label className="label">סוג</label>
@@ -98,21 +85,6 @@ export default function NewSupplierPage() {
               <option value="תוכן">תוכן</option>
               <option value="ספק חיצוני">ספק חיצוני</option>
             </select>
-          </div>
-          <div>
-            <label className="flex items-center gap-2 text-sm text-stone-600">
-              <input
-                type="checkbox"
-                checked={form.bills_separately}
-                onChange={(e) =>
-                  setForm((p) => ({
-                    ...p,
-                    bills_separately: e.target.checked,
-                  }))
-                }
-              />
-              ברירת מחדל: זו תוספת בתשלום נפרד (מתווספת למחיר הכולל ללקוח)
-            </label>
           </div>
           <div className="flex gap-3 justify-end pt-2">
             <button

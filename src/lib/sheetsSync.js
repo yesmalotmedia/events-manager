@@ -57,6 +57,15 @@ async function getLastRow(sheets, sheetName) {
 // (A:AS) on every sync, which silently blanked out those hand-entered
 // columns on every tour save. Writing only these three narrow ranges
 // keeps the sync additive instead of destructive.
+// valueInputOption is USER_ENTERED below, i.e. Sheets parses every value
+// the same way it would parse something typed into the UI — so a phone
+// number like "+972 50-202-9961" is read as a formula and lands as
+// #ERROR!. A leading apostrophe is the standard way to force a value to
+// stay literal text, exactly as it would if typed into the UI.
+function escapeFormula(v) {
+  return typeof v === "string" && /^[+\-=]/.test(v) ? `'${v}` : v;
+}
+
 async function writeOwnedColumns(sheets, sheetName, rowNum, tour) {
   const basicFields = [
     tour.timestamp || "",
@@ -74,7 +83,7 @@ async function writeOwnedColumns(sheets, sheetName, rowNum, tour) {
     tour.location || "",
     tour.payment_method || "",
     tour.total_amount || "",
-  ];
+  ].map(escapeFormula);
   const financeFields = [
     tour.expenses_total || "",
     tour.commission || "",

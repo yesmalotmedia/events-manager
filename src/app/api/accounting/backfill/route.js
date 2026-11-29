@@ -22,9 +22,10 @@ export async function POST(request) {
 
     const tours = readCsv("tours.csv");
     const tour = tours.find((t) => t.id === tourId);
-    if (!tour) return Response.json({ error: "סיור לא נמצא" }, { status: 404 });
+    if (!tour) return Response.json({ error: "אירוע לא נמצא" }, { status: 404 });
     const allExpenses = readCsv("expenses.csv");
     const tourExpenses = allExpenses.filter((e) => e.tour_id === tourId);
+    const suppliers = readCsv("suppliers.csv");
 
     const logoBuffer = getLogoBuffer();
     const pdfBuffer = await renderToBuffer(
@@ -33,6 +34,7 @@ export async function POST(request) {
         type: "order",
         logoBuffer,
         expenses: tourExpenses,
+        suppliers,
       }),
     );
 

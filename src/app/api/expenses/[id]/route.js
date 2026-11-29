@@ -1,19 +1,7 @@
 import { readCsv, writeCsv } from "@/lib/csv";
 import { syncTourToSheet } from "@/lib/sheetsSync";
-
-function calcNet(totalAmount, expenses) {
-  const myCosts = expenses.reduce((sum, e) => {
-    const qty = parseFloat(e.quantity || 1);
-    const cost = parseFloat(e.my_cost || e.amount || 0);
-    return sum + qty * cost;
-  }, 0);
-  const gross = totalAmount - myCosts;
-  return {
-    expTotal: myCosts,
-    commission: Math.round(gross * 0.15),
-    net: Math.round(gross * 0.85),
-  };
-}
+import { calcNet, recalcTourFromPayers } from "@/lib/netCalc";
+import { syncAccountingTransaction } from "@/lib/accountingSync";
 
 // How much this expense is currently adding on top of the tour's
 // total_amount (0 if it isn't flagged as a separately-billed add-on).
@@ -28,11 +16,19 @@ function applyTourAdjustment(tours, tourIdx, expenses, totalAmountDelta) {
   const tourExpenses = expenses.filter(
     (e) => e.tour_id === tours[tourIdx].id,
   );
+  // If this event is split across paying bodies, their amounts — not
+  // whatever this billing-line/price edit just computed — are the real
+  // total_amount. Reassert that invariant so editing one product's price
+  // can't silently drift the total away from the sum of what each paying
+  // body was actually told they'd pay. See recalcTourFromPayers.
+  const paymentRequests = readCsv("payment_requests.csv");
+  recalcTourFromPayers(tours, tourIdx, paymentRequests, tourExpenses);
   const totalAmount = parseFloat(tours[tourIdx].total_amount) || 0;
   const { expTotal, commission, net } = calcNet(totalAmount, tourExpenses);
   tours[tourIdx].expenses_total = String(expTotal);
   tours[tourIdx].commission = String(commission);
   tours[tourIdx].net_payment = String(net);
+  syncAccountingTransaction(tours[tourIdx]);
 }
 
 export async function PUT(request, { params }) {

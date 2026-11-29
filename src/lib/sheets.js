@@ -51,7 +51,14 @@ export async function appendToSheet(spreadsheetId, sheetGid, values) {
   }
   const nextId = `R${maxNum + 1}`;
 
-  const row = [formatDate(), nextId, ...values];
+  // valueInputOption is USER_ENTERED, i.e. Sheets parses every value the
+  // same way it would parse something typed into the UI — so a phone
+  // number like "+972 50-202-9961" is read as a formula and lands as
+  // #ERROR!. A leading apostrophe is the standard way to force a value to
+  // stay literal text, exactly as it would if typed into the UI.
+  const escapeFormula = (v) =>
+    typeof v === "string" && /^[+\-=]/.test(v) ? `'${v}` : v;
+  const row = [formatDate(), nextId, ...values.map(escapeFormula)];
 
   await sheets.spreadsheets.values.append({
     spreadsheetId,

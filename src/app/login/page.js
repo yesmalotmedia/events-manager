@@ -36,7 +36,7 @@ export default function LoginPage() {
             <span className="text-2xl">🎵</span>
           </div>
           <h1 className="text-2xl font-bold" style={{ color: '#2C4A7C' }}>רוח צפת</h1>
-          <p className="text-stone-500 text-sm mt-1">מיאל אומן — ניהול סיורים</p>
+          <p className="text-stone-500 text-sm mt-1">מיאל אומן — ניהול אירועים</p>
         </div>
 
         <div className="card p-8 space-y-5">

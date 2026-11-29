@@ -36,6 +36,9 @@ export async function POST(request) {
       message,
       skipPdf,
       isSignEmail,
+      ctaUrl,
+      ctaLabel,
+      paymentRequestId,
     } = body;
 
     if (!tourId) return Response.json({ error: "חסר tourId" }, { status: 400 });
@@ -44,11 +47,38 @@ export async function POST(request) {
     const tour = tours.find((t) => t.id === tourId);
     const allExpenses = readCsv("expenses.csv");
     const tourExpenses = allExpenses.filter((e) => e.tour_id === tourId);
-    if (!tour) return Response.json({ error: "סיור לא נמצא" }, { status: 404 });
+    const suppliers = readCsv("suppliers.csv");
+    if (!tour) return Response.json({ error: "אירוע לא נמצא" }, { status: 404 });
+
+    // When this email is about one specific paying body's slice of a split
+    // event, the attached PDF must reflect that body's own amount/contact
+    // only — not the tour's default total/contact, and not an itemized
+    // breakdown of the whole event's cost (that's other paying bodies'
+    // business, not this one's).
+    let tourForPdf = tour;
+    let pdfExpenses = tourExpenses;
+    if (paymentRequestId) {
+      const paymentRequests = readCsv("payment_requests.csv");
+      const pr = paymentRequests.find(
+        (r) => r.id === String(paymentRequestId) && r.tour_id === tourId,
+      );
+      if (pr) {
+        tourForPdf = {
+          ...tour,
+          client_name: pr.client_name || tour.client_name,
+          client_id: pr.client_id || tour.client_id,
+          contact_name: pr.contact_name || tour.contact_name,
+          contact_phone: pr.contact_phone || tour.contact_phone,
+          contact_email: pr.contact_email || tour.contact_email,
+          total_amount: pr.amount,
+        };
+        pdfExpenses = [];
+      }
+    }
 
     const theme = getEmailTheme(tour.event_type);
     const fileName =
-      `${tour.client_name}_${tour.date || "ללא_תאריך"}.pdf`.replace(
+      `${tourForPdf.client_name}_${tour.date || "ללא_תאריך"}.pdf`.replace(
         /[\/\\:]/g,
         "",
       );
@@ -69,6 +99,13 @@ export async function POST(request) {
         </div>
         <div style="background:${theme.bg};padding:24px;border:1px solid ${theme.border};border-top:none;border-radius:0 0 8px 8px;">
           <p style="color:#2A1F14;white-space:pre-line;margin:0;">${message || ""}</p>
+          ${
+            ctaUrl
+              ? `<div style="text-align:center;margin-top:20px;">
+                  <a href="${ctaUrl}" style="background:${theme.accent};color:#ffffff;padding:14px 32px;border-radius:8px;text-decoration:none;font-weight:bold;display:inline-block;font-size:14px;">${ctaLabel || "לחיצה כאן"}</a>
+                </div>`
+              : ""
+          }
         </div>
       </div>
     `;
@@ -87,10 +124,11 @@ export async function POST(request) {
       const logoBuffer = getLogoBuffer();
       buffer = await renderToBuffer(
         createElement(TourPdfDocument, {
-          tour,
+          tour: tourForPdf,
           type,
           logoBuffer,
-          expenses: tourExpenses,
+          expenses: pdfExpenses,
+          suppliers,
         }),
       );
     }
@@ -105,7 +143,11 @@ export async function POST(request) {
       if (buffer) {
         emailData.attachments = [{ filename: fileName, content: buffer }];
       }
-      await resend.emails.send(emailData);
+      // resend.emails.send() returns {data, error} and does NOT throw on
+      // API-level failures (e.g. unverified domain) — must check manually
+      // or a rejected send silently reports success.
+      const { error } = await resend.emails.send(emailData);
+      if (error) throw new Error(error.message || JSON.stringify(error));
     }
 
     return Response.json({ success: true, sent: recipients.length });

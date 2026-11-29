@@ -25,7 +25,36 @@ export async function POST(request) {
 
     const tours = readCsv("tours.csv");
     const tour = tours.find((t) => t.id === tokenRecord.tour_id);
-    if (!tour) return Response.json({ error: "סיור לא נמצא" }, { status: 404 });
+    if (!tour) return Response.json({ error: "אירוע לא נמצא" }, { status: 404 });
+    const allExpenses = readCsv("expenses.csv");
+    const tourExpenses = allExpenses.filter((e) => e.tour_id === tour.id);
+    const suppliers = readCsv("suppliers.csv");
+
+    // A sign link addressed to one specific paying body (split event) must
+    // produce a signed PDF and go to the email of THAT body, showing ONLY
+    // its own slice — not the tour's own default contact/amount, and not
+    // an itemized breakdown of the whole event's cost (that's other
+    // paying bodies' business, not this one's).
+    let tourForPdf = tour;
+    let pdfExpenses = tourExpenses;
+    if (tokenRecord.payment_request_id) {
+      const paymentRequests = readCsv("payment_requests.csv");
+      const pr = paymentRequests.find(
+        (r) => r.id === tokenRecord.payment_request_id && r.tour_id === tour.id,
+      );
+      if (pr) {
+        tourForPdf = {
+          ...tour,
+          client_name: pr.client_name || tour.client_name,
+          client_id: pr.client_id || tour.client_id,
+          contact_name: pr.contact_name || tour.contact_name,
+          contact_phone: pr.contact_phone || tour.contact_phone,
+          contact_email: pr.contact_email || tour.contact_email,
+          total_amount: pr.amount,
+        };
+        pdfExpenses = [];
+      }
+    }
 
     const base64Data = signatureDataUrl.replace(/^data:image\/\w+;base64,/, "");
     const signatureBuffer = Buffer.from(base64Data, "base64");
@@ -33,65 +62,82 @@ export async function POST(request) {
     const logoBuffer = getLogoBuffer();
     const buffer = await renderToBuffer(
       createElement(TourPdfDocument, {
-        tour,
+        tour: tourForPdf,
         type: "order",
         signatureBuffer,
         logoBuffer,
+        expenses: pdfExpenses,
+        suppliers,
       }),
     );
 
     const fileName =
-      `${tour.client_name}_${tour.date || "ללא_תאריך"}_חתום.pdf`.replace(
+      `${tourForPdf.client_name}_${tour.date || "ללא_תאריך"}_חתום.pdf`.replace(
         /[\/\\:]/g,
         "",
       );
 
-    // Send to client + me
+    // Send to client + me. These are notification emails about a signing
+    // that already succeeded (recorded below) — a failed send shouldn't
+    // block recording the signature, so each is logged rather than thrown.
+    // resend.emails.send() returns {data, error} and does NOT throw on
+    // API-level failures (e.g. unverified domain), so the error must be
+    // checked manually or a rejected send looks identical to success.
     const recipients = ["miel1983@gmail.com"];
-    if (tour.contact_email) recipients.push(tour.contact_email);
+    if (tourForPdf.contact_email) recipients.push(tourForPdf.contact_email);
 
     for (const to of recipients) {
-      await resend.emails.send({
-        from: process.env.RESEND_FROM || "onboarding@resend.dev",
-        to,
-        subject: `רוח צפת | ${tour.event_type} — הזמנה חתומה`,
-        html: (() => {
-          const isHiba = ["הופעה להקת היבא", "הופעה להקת היבא דואו"].includes(
-            tour.event_type,
-          );
-          const accent = isHiba ? "#C4552A" : "#2C4A7C";
-          const title = `רוח צפת | ${tour.event_type} — הזמנה חתומה`;
-          return `
-          <div dir="rtl" style="font-family:Arial,sans-serif;max-width:600px;margin:auto;">
-            <div style="background:${accent};padding:24px;border-radius:8px;">
-              <h2 style="color:white;margin:0;font-size:18px;">${title}</h2>
-            </div>
-          </div>`;
-        })(),
-        attachments: [{ filename: fileName, content: buffer }],
-      });
+      try {
+        const { error } = await resend.emails.send({
+          from: process.env.RESEND_FROM || "onboarding@resend.dev",
+          to,
+          subject: `רוח צפת | ${tour.event_type} — הזמנה חתומה`,
+          html: (() => {
+            const isHiba = ["הופעה להקת היבא", "הופעה להקת היבא דואו"].includes(
+              tour.event_type,
+            );
+            const accent = isHiba ? "#C4552A" : "#2C4A7C";
+            const title = `רוח צפת | ${tour.event_type} — הזמנה חתומה`;
+            return `
+            <div dir="rtl" style="font-family:Arial,sans-serif;max-width:600px;margin:auto;">
+              <div style="background:${accent};padding:24px;border-radius:8px;">
+                <h2 style="color:white;margin:0;font-size:18px;">${title}</h2>
+              </div>
+            </div>`;
+          })(),
+          attachments: [{ filename: fileName, content: buffer }],
+        });
+        if (error) console.error("Sign-complete email error:", error.message || error);
+      } catch (e) {
+        console.error("Sign-complete email error:", e.message);
+      }
     }
 
     // If already sent to accounting — send signed PDF to me with note
     if (tour.accounting_request_id) {
-      await resend.emails.send({
-        from: process.env.RESEND_FROM || "onboarding@resend.dev",
-        to: "miel1983@gmail.com",
-        subject: `רוח צפת | ${tour.event_type} — הזמנה חתומה [${tour.accounting_request_id}]`,
-        html: `
-          <div dir="rtl" style="font-family:Arial,sans-serif;max-width:600px;margin:auto;">
-            <div style="background:#B8860B;padding:16px 24px;border-radius:8px 8px 0 0;">
-              <h3 style="color:white;margin:0;">עדכון: הזמנה נחתמה</h3>
+      try {
+        const { error } = await resend.emails.send({
+          from: process.env.RESEND_FROM || "onboarding@resend.dev",
+          to: "miel1983@gmail.com",
+          subject: `רוח צפת | ${tour.event_type} — הזמנה חתומה [${tour.accounting_request_id}]`,
+          html: `
+            <div dir="rtl" style="font-family:Arial,sans-serif;max-width:600px;margin:auto;">
+              <div style="background:#B8860B;padding:16px 24px;border-radius:8px 8px 0 0;">
+                <h3 style="color:white;margin:0;">עדכון: הזמנה נחתמה</h3>
+              </div>
+              <div style="background:#F5F0E8;padding:24px;border:1px solid #E8DFD0;border-top:none;border-radius:0 0 8px 8px;">
+                <p style="color:#2A1F14;">הלקוח <strong>${tour.client_name}</strong> חתם על ההזמנה.</p>
+                <p style="color:#755F4D;">מזהה דרישה בנהח"ש: <strong>${tour.accounting_request_id}</strong></p>
+                <p style="color:#755F4D;font-size:13px;">מצורף ה-PDF החתום לעדכון ידני בטבלה.</p>
+              </div>
             </div>
-            <div style="background:#F5F0E8;padding:24px;border:1px solid #E8DFD0;border-top:none;border-radius:0 0 8px 8px;">
-              <p style="color:#2A1F14;">הלקוח <strong>${tour.client_name}</strong> חתם על ההזמנה.</p>
-              <p style="color:#755F4D;">מזהה דרישה בנהח"ש: <strong>${tour.accounting_request_id}</strong></p>
-              <p style="color:#755F4D;font-size:13px;">מצורף ה-PDF החתום לעדכון ידני בטבלה.</p>
-            </div>
-          </div>
-        `,
-        attachments: [{ filename: fileName, content: buffer }],
-      });
+          `,
+          attachments: [{ filename: fileName, content: buffer }],
+        });
+        if (error) console.error("Sign-complete email error:", error.message || error);
+      } catch (e) {
+        console.error("Sign-complete email error:", e.message);
+      }
     }
 
     markTokenSigned(token);

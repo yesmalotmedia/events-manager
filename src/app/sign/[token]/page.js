@@ -10,6 +10,8 @@ export default function SignPage() {
   const [hasSignature, setHasSignature] = useState(false);
   const [status, setStatus] = useState("idle");
   const [tour, setTour] = useState(null);
+  const [pricing, setPricing] = useState(null);
+  const [payerAmount, setPayerAmount] = useState(null);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState("");
   const lastPos = useRef(null);
@@ -19,7 +21,11 @@ export default function SignPage() {
       .then((r) => r.json())
       .then((data) => {
         if (data.error) setErrorMsg(data.error);
-        else setTour(data.tour);
+        else {
+          setTour(data.tour);
+          setPricing(data.pricing || null);
+          setPayerAmount(typeof data.payerAmount === "number" ? data.payerAmount : null);
+        }
         setLoading(false);
       });
   }, [token]);
@@ -172,16 +178,18 @@ export default function SignPage() {
             </h3>
             {[
               ["שם המזמין", tour.client_name],
-              ["סוג האירוע", tour.event_type],
+              ["ח.פ / מס עמותה", tour.client_id],
+              ["שם איש קשר", tour.contact_name],
+              ["טלפון", tour.contact_phone],
+              ["מייל", tour.contact_email],
+              ["תיאור משתתפים", tour.participants_desc],
+              ["מספר משתתפים", tour.num_participants],
+              ["אירוע", tour.event_type],
+              ["הערות", tour.notes],
               ["תאריך", tour.date],
               ["שעה", tour.time],
               ["מיקום", tour.location],
-              [
-                'סה"כ לתשלום',
-                tour.total_amount
-                  ? parseFloat(tour.total_amount).toLocaleString("he-IL") + " ₪"
-                  : "",
-              ],
+              ["אופן תשלום", tour.payment_method],
             ]
               .filter(([, v]) => v)
               .map(([label, value]) => (
@@ -198,6 +206,173 @@ export default function SignPage() {
               ))}
           </div>
         )}
+
+        {/* Itemized pricing — tour content, then tastings and add-ons each
+            in their own section with a subtotal, then the grand total.
+            Skipped entirely when this link is addressed to one specific
+            paying body of a split event: the breakdown and total below
+            are for the WHOLE event, which isn't this person's business
+            and isn't what they're being asked to pay — see the single
+            amount box further down instead. */}
+        {tour && pricing && payerAmount === null && (
+          <div className="bg-white rounded-xl shadow-sm p-5 space-y-4 text-sm">
+            <div>
+              <h3
+                className="font-semibold text-sm mb-2"
+                style={{ color: theme.accent }}
+              >
+                האירוע
+              </h3>
+              <div
+                className="flex justify-between border-b pb-2"
+                style={{ borderColor: theme.bgLight }}
+              >
+                <span style={{ color: theme.textMuted }}>
+                  {tour.event_type || "תוכן"}
+                </span>
+                <span className="font-medium" style={{ color: theme.text }}>
+                  {pricing.contentAmount.toLocaleString("he-IL")} ₪
+                </span>
+              </div>
+            </div>
+
+            {pricing.tastings.length > 0 && (
+              <div>
+                <h3
+                  className="font-semibold text-sm mb-2"
+                  style={{ color: theme.accent }}
+                >
+                  טעימות
+                </h3>
+                <div className="space-y-2">
+                  {pricing.tastings.map((a, i) => (
+                    <div
+                      key={i}
+                      className="flex justify-between border-b pb-2"
+                      style={{ borderColor: theme.bgLight }}
+                    >
+                      <span style={{ color: theme.textMuted }}>
+                        {a.name}
+                        {a.notes && (
+                          <span className="block text-xs" style={{ color: theme.stone }}>
+                            {a.notes}
+                          </span>
+                        )}
+                        <span className="block text-xs" style={{ color: theme.stone }}>
+                          {a.unitPrice.toLocaleString("he-IL")} ₪ לאדם × {a.quantity}
+                        </span>
+                      </span>
+                      <span className="font-medium" style={{ color: theme.text }}>
+                        {a.amount.toLocaleString("he-IL")} ₪
+                      </span>
+                    </div>
+                  ))}
+                </div>
+                <div className="flex justify-between pt-1 text-xs font-medium" style={{ color: theme.textMuted }}>
+                  <span>סיכום טעימות</span>
+                  <span>{pricing.tastingsTotal.toLocaleString("he-IL")} ₪</span>
+                </div>
+              </div>
+            )}
+
+            {pricing.addOns.length > 0 && (
+              <div>
+                <h3
+                  className="font-semibold text-sm mb-2"
+                  style={{ color: theme.accent }}
+                >
+                  תוספות
+                </h3>
+                <div className="space-y-2">
+                  {pricing.addOns.map((a, i) => (
+                    <div
+                      key={i}
+                      className="flex justify-between border-b pb-2"
+                      style={{ borderColor: theme.bgLight }}
+                    >
+                      <span style={{ color: theme.textMuted }}>
+                        {a.name}
+                        {a.notes && (
+                          <span className="block text-xs" style={{ color: theme.stone }}>
+                            {a.notes}
+                          </span>
+                        )}
+                        {a.quantity > 1 && (
+                          <span className="block text-xs" style={{ color: theme.stone }}>
+                            {a.unitPrice.toLocaleString("he-IL")} ₪ × {a.quantity}
+                          </span>
+                        )}
+                      </span>
+                      <span className="font-medium" style={{ color: theme.text }}>
+                        {a.amount.toLocaleString("he-IL")} ₪
+                      </span>
+                    </div>
+                  ))}
+                </div>
+                <div className="flex justify-between pt-1 text-xs font-medium" style={{ color: theme.textMuted }}>
+                  <span>סיכום תוספות</span>
+                  <span>{pricing.addOnsTotal.toLocaleString("he-IL")} ₪</span>
+                </div>
+              </div>
+            )}
+
+            <div className="flex justify-between pt-2 border-t font-bold" style={{ borderColor: theme.bgLight }}>
+              <span style={{ color: theme.accent }}>סה"כ לתשלום</span>
+              <span style={{ color: theme.accent }}>
+                {pricing.grandTotal.toLocaleString("he-IL")} ₪
+              </span>
+            </div>
+          </div>
+        )}
+
+        {payerAmount !== null && (
+          <div
+            className="rounded-xl shadow-sm p-5 flex justify-between items-center font-bold"
+            style={{ background: theme.accent, color: "white" }}
+          >
+            <span>סה"כ לתשלום</span>
+            <span>{payerAmount.toLocaleString("he-IL")} ₪</span>
+          </div>
+        )}
+
+        {/* Cancel terms */}
+        <div
+          className="bg-white rounded-xl shadow-sm p-4 text-xs"
+          style={{ color: theme.textMuted }}
+        >
+          {hiba ? (
+            <>
+              <strong style={{ color: theme.accent }}>תנאי ביטול:</strong>
+              <span>
+                {" "}
+                עד 60 יום — ללא תשלום | 60–30 יום — 30% | 30–14 יום — 50% | פחות
+                מ-14 יום — 100%
+              </span>
+            </>
+          ) : (
+            <>
+              <strong style={{ color: theme.accent }}>תנאי ביטול:</strong>
+              <span>
+                {" "}
+                עד 21 ימי עסקים — ללא תשלום | 21–14 ימים — 50% | פחות מ-14 ימים
+                — 100%
+              </span>
+            </>
+          )}
+        </div>
+
+        {/* Payment instructions */}
+        <div
+          className="bg-white rounded-xl shadow-sm p-4 text-xs space-y-1"
+          style={{ color: theme.textMuted }}
+        >
+          <div className="font-semibold mb-1" style={{ color: theme.accent }}>
+            פרטי תשלום
+          </div>
+          <div>עד שוטף +30</div>
+          <div>שיק לפקודת רוח צפת</div>
+          <div>העברה בנקאית - בנק מזרחי סניף 562 חשבון 129637</div>
+        </div>
 
         {/* Signature pad */}
         <div className="bg-white rounded-xl shadow-sm p-5">
@@ -245,32 +420,6 @@ export default function SignPage() {
           >
             {hasSignature ? "חתימה התקבלה" : "חתום/י כאן עם העכבר או האצבע"}
           </p>
-        </div>
-
-        {/* Cancel terms */}
-        <div
-          className="bg-white rounded-xl shadow-sm p-4 text-xs"
-          style={{ color: theme.textMuted }}
-        >
-          {hiba ? (
-            <>
-              <strong style={{ color: theme.accent }}>תנאי ביטול:</strong>
-              <span>
-                {" "}
-                עד 60 יום — ללא תשלום | 60–30 יום — 30% | 30–14 יום — 50% | פחות
-                מ-14 יום — 100%
-              </span>
-            </>
-          ) : (
-            <>
-              <strong style={{ color: theme.accent }}>תנאי ביטול:</strong>
-              <span>
-                {" "}
-                עד 21 ימי עסקים — ללא תשלום | 21–14 ימים — 50% | פחות מ-14 ימים
-                — 100%
-              </span>
-            </>
-          )}
         </div>
 
         {/* Submit */}

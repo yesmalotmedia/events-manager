@@ -18,7 +18,7 @@ export async function POST(request) {
     const newTx = {
       id: getNextId(transactions),
       date: body.date || new Date().toLocaleDateString('he-IL'),
-      type: body.type || 'debit',        // credit = מגיע לי, debit = שולם לי
+      type: body.type || 'debit',        // credit = חויב מפעילות, debit = התקבל בפועל
       description: body.description || '',
       amount: body.amount || '0',
       tour_id: body.tour_id || '',

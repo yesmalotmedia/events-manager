@@ -1,5 +1,7 @@
 import NextAuth from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
+import bcrypt from "bcryptjs";
+import { readCsv } from "@/lib/csv";
 
 // In-memory brute-force guard. This app runs as a single Railway instance
 // (no horizontal scaling), so a plain in-process Map is enough — no need
@@ -61,8 +63,19 @@ const authOptions = {
           credentials?.password === process.env.ADMIN_PASSWORD
         ) {
           recordSuccess(ip);
-          return { id: "1", email: process.env.ADMIN_EMAIL, name: "מיאל" };
+          return { id: "1", email: process.env.ADMIN_EMAIL, name: "מיאל", role: "admin" };
         }
+
+        // Additional users with limited (view-only) access — see
+        // src/app/api/users/route.js for how they're created and
+        // src/middleware.js for how role: "viewer" is enforced.
+        const users = readCsv("users.csv");
+        const match = users.find((u) => u.email === credentials?.email);
+        if (match && bcrypt.compareSync(credentials?.password || "", match.password_hash)) {
+          recordSuccess(ip);
+          return { id: match.id, email: match.email, name: match.name || match.email, role: match.role || "viewer" };
+        }
+
         recordFailure(ip);
         return null;
       },
@@ -71,6 +84,18 @@ const authOptions = {
   pages: { signIn: "/login" },
   session: { strategy: "jwt", maxAge: 30 * 24 * 60 * 60 },
   secret: process.env.NEXTAUTH_SECRET,
+  callbacks: {
+    // role doesn't survive onto the JWT/session by default — only
+    // authorize()'s return value does, and only on initial sign-in.
+    async jwt({ token, user }) {
+      if (user) token.role = user.role;
+      return token;
+    },
+    async session({ session, token }) {
+      if (session.user) session.user.role = token.role;
+      return session;
+    },
+  },
 };
 
 const handler = NextAuth(authOptions);

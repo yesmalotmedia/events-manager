@@ -1,8 +1,13 @@
 import { readCsv } from '@/lib/csv'
 import { generateOrderHtml } from '@/lib/documentGenerator'
-import { sendOrderEmail } from '@/lib/mailer'
+import { Resend } from 'resend'
 
+// Uses Resend (HTTPS API), not the Gmail SMTP mailer in @/lib/mailer —
+// outbound SMTP (ports 465 and 587) is blocked entirely on Railway's
+// network, confirmed via deploy logs (ETIMEDOUT at the TCP connection
+// stage). HTTPS doesn't have that problem.
 export async function POST(request, { params }) {
+  const resend = new Resend(process.env.RESEND_API_KEY)
   try {
     const body = await request.json()
     const { to, cc, type } = body
@@ -27,14 +32,23 @@ export async function POST(request, { params }) {
       </div>
     `
 
-    await sendOrderEmail({
-      to,
-      cc,
+    const recipients = Array.isArray(to) ? to : [to]
+    const ccList = cc && cc.length > 0 ? (Array.isArray(cc) ? cc : [cc]) : undefined
+
+    // resend.emails.send() returns {data, error} and does NOT throw on
+    // API-level failures — must check manually or a rejected send
+    // silently reports success.
+    const { error } = await resend.emails.send({
+      from: `רוח צפת <${process.env.RESEND_FROM}>`,
+      to: recipients,
+      cc: ccList,
       subject: `רוח צפת | ${docTitle} - ${tour.client_name}`,
-      htmlBody: emailBody,
-      attachmentHtml: html,
-      filename,
+      html: emailBody,
+      attachments: [
+        { filename, content: html },
+      ],
     })
+    if (error) throw new Error(error.message || JSON.stringify(error))
 
     return Response.json({ success: true })
   } catch (e) {

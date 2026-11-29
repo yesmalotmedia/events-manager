@@ -16,6 +16,7 @@ out/
 # real business data — contains customer PII (names, phone, email).
 # Keep it out of git history; it gets seeded onto the server separately.
 /data/*.csv
+/data/accounting_pdfs/
 
 # local-only tooling (downloaded binaries, not source)
 .tools/
@@ -27,3 +28,4 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 .vscode/
+.railway/

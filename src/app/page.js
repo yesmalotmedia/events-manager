@@ -62,7 +62,7 @@ export default function Dashboard() {
 
       {/* Stats */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard label="סה״כ סיורים" value={total} />
+        <StatCard label="סה״כ אירועים" value={total} />
         <StatCard label="אושרו" value={approved} color="text-green-600" />
         <StatCard label="ממתינים" value={pending} color="text-amber-600" />
         <StatCard label="הכנסות" value={`₪${totalRevenue.toLocaleString('he-IL')}`} sub={`נטו: ₪${totalNet.toLocaleString('he-IL')}`} color="text-brand-600" />
@@ -73,12 +73,12 @@ export default function Dashboard() {
         <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 flex items-center justify-between flex-wrap gap-3">
           <div>
             <div className="font-medium text-amber-800 text-sm">
-              {notSent.length} סיורים לא נשלחו להנהלת חשבונות
+              {notSent.length} אירועים לא נשלחו להנהלת חשבונות
             </div>
             <div className="text-amber-600 text-xs mt-0.5">יש לשלוח את הפרטים לפני סוף החודש</div>
           </div>
           <Link href="/tours" className="btn-primary text-xs">
-            עבור לסיורים
+            עבור לאירועים
           </Link>
         </div>
       )}
@@ -86,12 +86,12 @@ export default function Dashboard() {
       {/* Upcoming */}
       <div className="card">
         <div className="px-6 py-4 border-b border-stone-100 flex items-center justify-between">
-          <h2 className="font-semibold text-stone-900">סיורים קרובים</h2>
+          <h2 className="font-semibold text-stone-900">אירועים קרובים</h2>
           <Link href="/tours" className="text-brand-500 text-xs hover:underline">הכל</Link>
         </div>
         <div className="divide-y divide-stone-50">
           {upcoming.length === 0 && (
-            <div className="px-6 py-8 text-center text-stone-600 text-sm">אין סיורים קרובים</div>
+            <div className="px-6 py-8 text-center text-stone-600 text-sm">אין אירועים קרובים</div>
           )}
           {upcoming.map(tour => (
             <Link key={tour.id} href={`/tours/${tour.id}`} className="flex items-center justify-between gap-3 px-4 sm:px-6 py-4 hover:bg-stone-50 transition-colors">

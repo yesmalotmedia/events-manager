@@ -18,7 +18,7 @@ export default function EditTourPage() {
     <div className="space-y-6 max-w-3xl">
       <div className="flex items-center gap-3">
         <Link href={`/tours/${id}`} className="text-stone-400 hover:text-stone-600 text-sm">← חזרה</Link>
-        <h1 className="text-2xl font-bold text-stone-800">עריכת סיור</h1>
+        <h1 className="text-2xl font-bold text-stone-800">עריכת אירוע</h1>
       </div>
       <TourForm initial={tour} isEdit={true} />
     </div>

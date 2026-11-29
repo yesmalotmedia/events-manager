@@ -8,8 +8,8 @@ import {
   Image,
 } from "@react-pdf/renderer";
 import path from "path";
-
-const HIBA_EVENTS = ["הופעה להקת היבא", "הופעה להקת היבא דואו"];
+import { getItemizedPricing } from "@/lib/pricing";
+import { isHiba as isHibaEvent, getCancelTerms } from "@/lib/theme";
 
 function getDocTitle(eventType, docType) {
   return `רוח צפת | ${eventType} — ${docType}`;
@@ -31,7 +31,7 @@ Font.register({
 Font.registerHyphenationCallback((word) => [word]);
 
 function getColors(eventType) {
-  if (HIBA_EVENTS.includes(eventType)) {
+  if (isHibaEvent(eventType)) {
     return {
       accent: "#C4552A",
       accentLt: "#F3EDE4",
@@ -61,35 +61,20 @@ function getColors(eventType) {
   };
 }
 
-function getCancelTerms(eventType) {
-  if (HIBA_EVENTS.includes(eventType)) {
-    return [
-      "עד 60 יום לפני האירוע — ללא תשלום",
-      "בין 60 ל-30 יום לפני — 30 אחוז מסכום העסקה",
-      "בין 30 ל-14 יום לפני — 50 אחוז מסכום העסקה",
-      "פחות מ-14 יום ועד לאירוע — 100 אחוז מסכום העסקה",
-    ];
-  }
-  return [
-    "עד 21 ימי עסקים לפני האירוע - ללא תשלום",
-    "בין 21 ל-14 ימי עסקים - 50 אחוז מסכום העסקה",
-    "פחות מ-14 ימי עסקים ועד האירוע - 100 אחוז מהעסקה",
-  ];
-}
-
 export function TourPdfDocument({
   tour,
   type = "order",
   signatureBuffer = null,
   logoBuffer = null,
   expenses = [],
+  suppliers = [],
 }) {
   const C = getColors(tour.event_type);
   const isOrder = type === "order";
   const isSigned = !!signatureBuffer;
-  const isHiba = HIBA_EVENTS.includes(tour.event_type);
   const docType = !isOrder ? "פרטי חיוב" : isSigned ? "הזמנה חתומה" : "הזמנה";
   const title = getDocTitle(tour.event_type, docType);
+  const pricing = getItemizedPricing(tour, expenses, suppliers);
 
   const s = StyleSheet.create({
     page: { fontFamily: "Hebrew", backgroundColor: "#fff", padding: 0 },
@@ -250,7 +235,7 @@ export function TourPdfDocument({
     { label: "מייל", value: tour.contact_email },
     { label: "תיאור משתתפים", value: tour.participants_desc },
     { label: "מספר משתתפים", value: tour.num_participants },
-    { label: "סוג האירוע", value: tour.event_type },
+    { label: "אירוע", value: tour.event_type },
     { label: "הערות", value: tour.notes },
     { label: "תאריך", value: tour.date },
     { label: "שעה", value: tour.time },
@@ -298,12 +283,85 @@ export function TourPdfDocument({
             ))}
           </View>
 
-          <Text style={s.secTitle}>פרטי תשלום</Text>
+          <Text style={s.secTitle}>פירוט תשלום</Text>
           <View style={s.finBox}>
-            <View style={s.fRow}>
-              <Text style={s.fLabel}>סה"כ לתשלום</Text>
+            <Text style={[s.fLabel, { fontWeight: 700, marginBottom: 2 }]}>
+              האירוע
+            </Text>
+            {pricing.contentAmount > 0 && (
+              <View style={s.fRow}>
+                <Text style={s.fLabel}>{tour.event_type || "תוכן"}</Text>
+                <Text style={s.fValue}>
+                  {pricing.contentAmount.toLocaleString("he-IL")} ש"ח
+                </Text>
+              </View>
+            )}
+
+            {pricing.tastings.length > 0 && (
+              <View style={{ marginTop: 8 }}>
+                <Text style={[s.fLabel, { fontWeight: 700, marginBottom: 2 }]}>
+                  טעימות
+                </Text>
+                {pricing.tastings.map((a, i) => (
+                  <View key={i} style={s.fRow}>
+                    <Text style={s.fLabel}>
+                      {a.name}
+                      {a.notes ? ` (${a.notes})` : ""} — {a.unitPrice.toLocaleString("he-IL")} ש"ח לאדם × {a.quantity}
+                    </Text>
+                    <Text style={s.fValue}>
+                      {a.amount.toLocaleString("he-IL")} ש"ח
+                    </Text>
+                  </View>
+                ))}
+                <View style={s.fRow}>
+                  <Text style={[s.fLabel, { fontWeight: 700 }]}>סיכום טעימות</Text>
+                  <Text style={[s.fValue, { fontWeight: 700 }]}>
+                    {pricing.tastingsTotal.toLocaleString("he-IL")} ש"ח
+                  </Text>
+                </View>
+              </View>
+            )}
+
+            {pricing.addOns.length > 0 && (
+              <View style={{ marginTop: 8 }}>
+                <Text style={[s.fLabel, { fontWeight: 700, marginBottom: 2 }]}>
+                  תוספות
+                </Text>
+                {pricing.addOns.map((a, i) => (
+                  <View key={i} style={s.fRow}>
+                    <Text style={s.fLabel}>
+                      {a.name}
+                      {a.notes ? ` (${a.notes})` : ""}
+                      {a.quantity > 1 ? ` — ${a.unitPrice.toLocaleString("he-IL")} ש"ח × ${a.quantity}` : ""}
+                    </Text>
+                    <Text style={s.fValue}>
+                      {a.amount.toLocaleString("he-IL")} ש"ח
+                    </Text>
+                  </View>
+                ))}
+                <View style={s.fRow}>
+                  <Text style={[s.fLabel, { fontWeight: 700 }]}>סיכום תוספות</Text>
+                  <Text style={[s.fValue, { fontWeight: 700 }]}>
+                    {pricing.addOnsTotal.toLocaleString("he-IL")} ש"ח
+                  </Text>
+                </View>
+              </View>
+            )}
+
+            <View
+              style={[
+                s.fRow,
+                {
+                  marginTop: 8,
+                  paddingTop: 6,
+                  borderTopWidth: 1,
+                  borderTopColor: C.border,
+                },
+              ]}
+            >
+              <Text style={[s.fLabel, { fontWeight: 700 }]}>סה"כ לתשלום</Text>
               <Text style={s.fValue}>
-                {parseFloat(tour.total_amount || 0).toLocaleString("he-IL")} ש"ח
+                {pricing.grandTotal.toLocaleString("he-IL")} ש"ח
               </Text>
             </View>
           </View>

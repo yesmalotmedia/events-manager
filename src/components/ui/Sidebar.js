@@ -1,17 +1,26 @@
 'use client'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { signOut } from 'next-auth/react'
+import { signOut, useSession } from 'next-auth/react'
 
 const links = [
   { href: '/',               label: 'לוח בקרה',   icon: '◈', new: null },
-  { href: '/tours',          label: 'סיורים',      icon: '🗺', new: '/tours/new' },
+  { href: '/tours',          label: 'אירועים',     icon: '🗺', new: '/tours/new' },
   { href: '/suppliers',      label: 'ספקים',       icon: '👥', new: '/suppliers/new' },
+  { href: '/products',       label: 'מוצרים',      icon: '🛍', new: null },
   { href: '/accounting',     label: 'חשבונאות',    icon: '💰', new: null },
 ]
 
 export default function Sidebar({ isOpen = false, onClose = () => {} }) {
   const pathname = usePathname()
+  const { data: session } = useSession()
+  const isViewer = session?.user?.role === 'viewer'
+  const isAdmin = session?.user?.role === 'admin'
+  // A viewer never sees לוח בקרה or מוצרים (not part of their grant) or
+  // the "+" new shortcuts (creating anything is a write) — see
+  // src/middleware.js for the actual enforcement; this just keeps the
+  // menu from offering what's already blocked.
+  const visibleLinks = links.filter((l) => !(isViewer && (l.href === '/products' || l.href === '/')))
 
   return (
     <>
@@ -47,7 +56,7 @@ export default function Sidebar({ isOpen = false, onClose = () => {} }) {
         <div className="mx-6 h-px shrink-0" style={{ background: 'linear-gradient(90deg,transparent,#B8860B,transparent)' }} />
 
         <nav className="flex-1 overflow-y-auto px-3 py-6 space-y-1">
-          {links.map(link => {
+          {visibleLinks.map(link => {
             const active = pathname === link.href || (link.href !== '/' && pathname.startsWith(link.href))
             return (
               <div key={link.href} className="flex items-center gap-1">
@@ -60,7 +69,7 @@ export default function Sidebar({ isOpen = false, onClose = () => {} }) {
                   <span>{link.icon}</span>
                   {link.label}
                 </Link>
-                {link.new && (
+                {link.new && !isViewer && (
                   <Link
                     href={link.new}
                     onClick={onClose}
@@ -74,15 +83,36 @@ export default function Sidebar({ isOpen = false, onClose = () => {} }) {
               </div>
             )
           })}
+          {isAdmin && (
+            <Link
+              href="/users"
+              onClick={onClose}
+              className="flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition-all"
+              style={pathname.startsWith('/users') ? { background: '#B8860B', color: '#1c3054' } : { color: '#d5e2f2' }}
+            >
+              <span>🔑</span>
+              משתמשים
+            </Link>
+          )}
         </nav>
 
         <div className="px-3 pb-4 shrink-0 space-y-2">
-          <Link href="/book" target="_blank"
-            className="flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium w-full"
-            style={{ color: '#B8860B', border: '1px solid rgba(184,134,11,0.3)' }}>
-            <span>🔗</span>
-            קישור ללקוח
-          </Link>
+          {!isViewer && (
+            <>
+              <Link href="/book/hiba" target="_blank"
+                className="flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium w-full"
+                style={{ color: '#B8860B', border: '1px solid rgba(184,134,11,0.3)' }}>
+                <span>🔗</span>
+                קישור ללקוח — היבא
+              </Link>
+              <Link href="/book/other" target="_blank"
+                className="flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium w-full"
+                style={{ color: '#B8860B', border: '1px solid rgba(184,134,11,0.3)' }}>
+                <span>🔗</span>
+                קישור ללקוח — שאר האירועים
+              </Link>
+            </>
+          )}
           <button
             onClick={() => signOut({ callbackUrl: '/login' })}
             className="flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium w-full text-right"

@@ -36,3 +36,19 @@ export function getDocTitle(eventType, docType) {
 export function getEmailSubject(eventType, docType) {
   return getDocTitle(eventType, docType)
 }
+
+export function getCancelTerms(eventType) {
+  if (isHiba(eventType)) {
+    return [
+      'עד 60 יום לפני האירוע — ללא תשלום',
+      'בין 60 ל-30 יום לפני — 30 אחוז מסכום העסקה',
+      'בין 30 ל-14 יום לפני — 50 אחוז מסכום העסקה',
+      'פחות מ-14 יום ועד לאירוע — 100 אחוז מסכום העסקה',
+    ]
+  }
+  return [
+    'עד 21 ימי עסקים לפני האירוע - ללא תשלום',
+    'בין 21 ל-14 ימי עסקים - 50 אחוז מסכום העסקה',
+    'פחות מ-14 ימי עסקים ועד האירוע - 100 אחוז מהעסקה',
+  ]
+}

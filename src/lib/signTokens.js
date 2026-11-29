@@ -1,16 +1,18 @@
 import { readCsv, writeCsv, getNextId } from './csv'
 import crypto from 'crypto'
 
-export function createSignToken(tourId) {
+export function createSignToken(tourId, paymentRequestId = '') {
   const tokens = readCsv('sign_tokens.csv')
   const token = crypto.randomBytes(24).toString('hex')
   const newToken = {
     id: getNextId(tokens),
     token,
     tour_id: String(tourId),
+    payment_request_id: paymentRequestId ? String(paymentRequestId) : '',
     created_at: new Date().toISOString(),
     signed_at: '',
     status: 'pending',
+    reminder_sent: '',
   }
   tokens.push(newToken)
   writeCsv('sign_tokens.csv', tokens)
@@ -28,6 +30,26 @@ export function markTokenSigned(token) {
   if (idx !== -1) {
     tokens[idx].signed_at = new Date().toISOString()
     tokens[idx].status = 'signed'
+    writeCsv('sign_tokens.csv', tokens)
+  }
+}
+
+export function getStaleUnsignedTokens(daysThreshold) {
+  const tokens = readCsv('sign_tokens.csv')
+  const cutoff = Date.now() - daysThreshold * 24 * 60 * 60 * 1000
+  return tokens.filter(
+    (t) =>
+      t.status === 'pending' &&
+      !t.reminder_sent &&
+      new Date(t.created_at).getTime() <= cutoff,
+  )
+}
+
+export function markReminderSent(token) {
+  const tokens = readCsv('sign_tokens.csv')
+  const idx = tokens.findIndex((t) => t.token === token)
+  if (idx !== -1) {
+    tokens[idx].reminder_sent = new Date().toISOString()
     writeCsv('sign_tokens.csv', tokens)
   }
 }

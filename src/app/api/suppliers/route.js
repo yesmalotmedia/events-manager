@@ -1,10 +1,15 @@
 import { readCsv, writeCsv, getNextId } from "@/lib/csv";
+import { getSupplierBalances } from "@/lib/supplierLedger";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(request) {
   try {
     const suppliers = readCsv("suppliers.csv");
+    const { searchParams } = new URL(request.url);
+    if (searchParams.get("withBalances") === "true") {
+      return Response.json(getSupplierBalances(suppliers));
+    }
     return Response.json(suppliers);
   } catch (e) {
     return Response.json({ error: e.message }, { status: 500 });
@@ -24,11 +29,6 @@ export async function POST(request) {
       email: body.email || "",
       default_rate: body.my_rate || body.default_rate || "",
       my_rate: body.my_rate || body.default_rate || "",
-      client_rate: body.client_rate || body.my_rate || body.default_rate || "",
-      // Default for new expenses using this supplier: does the client price
-      // get added on top of the tour's total, or is it baked into a fixed
-      // package price already? Per-expense, overridable.
-      bills_separately: body.bills_separately === true || body.bills_separately === "true" ? "true" : "false",
     };
     suppliers.push(newSupplier);
     writeCsv("suppliers.csv", suppliers);

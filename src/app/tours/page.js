@@ -2,19 +2,22 @@
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
+import { useSession } from 'next-auth/react'
 
-const STATUS_OPTIONS = ['הכל', 'ממתין', 'מושהה', 'נשלחה הזמנה', 'הזמנה אושרה', 'נשלחו פרטים לנהח"ש']
+const STATUS_OPTIONS = ['הכל', 'ממתין', 'מושהה', 'נשלחה הזמנה', 'הזמנה אושרה', 'נשלחו פרטים לנהח"ש', 'האירוע התקיים']
 
 const statusBadge = (s) => {
   if (s === 'הזמנה אושרה')         return <span className="badge-green">{s}</span>
   if (s === 'נשלחה הזמנה')         return <span className="badge-blue">{s}</span>
-  if (s === 'נשלחו פרטים לנהח"ש')  return <span className="badge-gold">{s}</span>
+  if (s === 'נשלחו פרטים לנהח"ש' || s === 'האירוע התקיים')  return <span className="badge-gold">{s}</span>
   if (s === 'מושהה')                return <span className="badge-red">{s}</span>
   return <span className="badge-yellow">{s || 'ממתין'}</span>
 }
 
 export default function ToursPage() {
   const router = useRouter()
+  const { data: session } = useSession()
+  const isViewer = session?.user?.role === 'viewer'
   const [tours, setTours] = useState([])
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
@@ -55,13 +58,13 @@ export default function ToursPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-stone-900">סיורים</h1>
+          <h1 className="text-2xl font-bold text-stone-900">אירועים</h1>
           <p className="text-stone-500 text-sm mt-1">{tours.length} רשומות</p>
         </div>
-        <Link href="/tours/new" className="btn-primary">+ סיור חדש</Link>
+        {!isViewer && <Link href="/tours/new" className="btn-primary">+ אירוע חדש</Link>}
       </div>
 
-      <div className="flex gap-3 flex-wrap">
+      <div className="flex gap-3 flex-wrap sticky top-14 md:top-0 z-20 py-3 -mx-4 px-4 md:-mx-8 md:px-8" style={{ background: '#F5F0E8' }}>
         <input className="input max-w-xs" placeholder="חיפוש לפי שם לקוח, סוג, מיקום..."
           value={search} onChange={e => setSearch(e.target.value)} />
         <div className="flex gap-2 flex-wrap">
@@ -81,7 +84,7 @@ export default function ToursPage() {
       <div className="sm:hidden space-y-2">
         {loading && <div className="card text-center py-8 text-stone-400 text-sm">טוען...</div>}
         {!loading && sorted.length === 0 && (
-          <div className="card text-center py-8 text-stone-400 text-sm">לא נמצאו סיורים</div>
+          <div className="card text-center py-8 text-stone-400 text-sm">לא נמצאו אירועים</div>
         )}
         {sorted.map(tour => (
           <div
@@ -119,7 +122,7 @@ export default function ToursPage() {
             <thead>
               <tr className="border-b border-stone-100" style={{ background: '#F5F0E8' }}>
                 <th className="text-right px-4 py-3 font-medium text-stone-600">שם לקוח</th>
-                <th className="text-right px-4 py-3 font-medium text-stone-600">סוג אירוע</th>
+                <th className="text-right px-4 py-3 font-medium text-stone-600">אירוע</th>
                 <th className="text-right px-4 py-3 font-medium text-stone-600">תאריך</th>
                 <th className="text-right px-4 py-3 font-medium text-stone-600">מיקום</th>
                 <th className="text-right px-4 py-3 font-medium text-stone-600">סכום</th>
@@ -129,7 +132,7 @@ export default function ToursPage() {
             </thead>
             <tbody className="divide-y divide-stone-50">
               {loading && <tr><td colSpan={7} className="text-center py-8 text-stone-400">טוען...</td></tr>}
-              {!loading && sorted.length === 0 && <tr><td colSpan={7} className="text-center py-8 text-stone-400">לא נמצאו סיורים</td></tr>}
+              {!loading && sorted.length === 0 && <tr><td colSpan={7} className="text-center py-8 text-stone-400">לא נמצאו אירועים</td></tr>}
               {sorted.map(tour => (
                 <tr key={tour.id} onClick={() => router.push(`/tours/${tour.id}`)}
                   className="hover:bg-stone-50 transition-colors cursor-pointer">

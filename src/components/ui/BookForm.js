@@ -1,18 +1,15 @@
 "use client";
 import { useState } from "react";
-import { getTheme, isHiba, HIBA_EVENTS } from "@/lib/theme";
+import { getTheme } from "@/lib/theme";
+import { PAYMENT_METHODS } from "@/lib/constants";
+import DatePicker from "@/components/ui/DatePicker";
+import TimePicker from "@/components/ui/TimePicker";
 
-const ALL_EVENT_TYPES = [
-  "סיור מוזיקלי",
-  "הופעה להקת היבא",
-  "הופעה להקת היבא דואו",
-  "הופעה להקת רוח צפת",
-  "מופע נודד - סיור מוזיקלי עם מיאל בליווי נגני רחוב",
-  "חגיגת בר מצווה עם מיאל ולהקת רוח צפת",
-  "אחר",
-];
-
-export default function BookPage() {
+// Shared by the two public booking links (/book/hiba, /book/other) — each
+// passes its own fixed eventOptions so a client only ever sees the subset
+// relevant to that link, never the internal-only "תמיכה" split-payer
+// variant and never a free-text "אחר" escape hatch.
+export default function BookForm({ eventOptions }) {
   const [form, setForm] = useState({
     client_name: "",
     client_id: "",
@@ -26,56 +23,31 @@ export default function BookPage() {
     date: "",
     time: "",
     location: "",
+    payment_method: "",
   });
   const [step, setStep] = useState("form");
   const [error, setError] = useState("");
 
   const theme = getTheme(form.event_type);
-  const hiba = isHiba(form.event_type);
 
   const set = (f) => (e) => setForm((p) => ({ ...p, [f]: e.target.value }));
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!form.date || !form.time) {
+      setError("נא לבחור תאריך ושעה");
+      setStep("error");
+      return;
+    }
     setStep("submitting");
     try {
-      const res = await fetch("/api/tours", {
+      const res = await fetch("/api/intake", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...form,
-          status: "ממתין",
-          source: "client_form",
-        }),
+        body: JSON.stringify(form),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "שגיאה");
-
-      await fetch("/api/clients", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: form.client_name,
-          client_id: form.client_id,
-          contact_name: form.contact_name,
-          contact_phone: form.contact_phone,
-          contact_email: form.contact_email,
-          participants_desc: form.participants_desc,
-        }),
-      });
-
-      await fetch("/api/send-email", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          tourId: data.id,
-          type: "internal",
-          toClient: "",
-          toMe: "miel1983@gmail.com",
-          subject: `פנייה חדשה מ-${form.client_name}`,
-          message: `התקבלה פנייה חדשה דרך הטופס מ-${form.client_name}.\n\nסוג אירוע: ${form.event_type}\nתאריך: ${form.date}\nמיקום: ${form.location}\nטלפון: ${form.contact_phone}`,
-        }),
-      });
 
       setStep("done");
     } catch (e) {
@@ -158,16 +130,16 @@ export default function BookPage() {
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          {/* סוג האירוע - ראשון כדי לקבוע theme */}
+          {/* אירוע - ראשון כדי לקבוע theme */}
           <div className="bg-white rounded-xl shadow-sm p-6 space-y-4">
             <h2
               className="font-semibold text-sm pb-2 border-b"
               style={{ color: theme.accent, borderColor: theme.bgLight }}
             >
-              סוג האירוע
+              אירוע
             </h2>
             <div>
-              <label style={labelStyle}>סוג האירוע *</label>
+              <label style={labelStyle}>אירוע *</label>
               <select
                 style={inputStyle}
                 value={form.event_type}
@@ -175,9 +147,9 @@ export default function BookPage() {
                 required
               >
                 <option value="">בחר...</option>
-                {ALL_EVENT_TYPES.map((t) => (
-                  <option key={t} value={t}>
-                    {t}
+                {eventOptions.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
                   </option>
                 ))}
               </select>
@@ -202,11 +174,12 @@ export default function BookPage() {
               />
             </div>
             <div>
-              <label style={labelStyle}>ח.פ / מס׳ עמותה / קוד מוסד</label>
+              <label style={labelStyle}>ח.פ / מס׳ עמותה / קוד מוסד *</label>
               <input
                 style={inputStyle}
                 value={form.client_id}
                 onChange={set("client_id")}
+                required
               />
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -231,12 +204,13 @@ export default function BookPage() {
               </div>
             </div>
             <div>
-              <label style={labelStyle}>מייל</label>
+              <label style={labelStyle}>מייל *</label>
               <input
                 style={inputStyle}
                 type="email"
                 value={form.contact_email}
                 onChange={set("contact_email")}
+                required
               />
             </div>
           </div>
@@ -261,37 +235,34 @@ export default function BookPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label style={labelStyle}>תאריך מועדף *</label>
-                <input
+                <DatePicker
+                  value={form.date}
+                  onChange={(d) => setForm((f) => ({ ...f, date: d }))}
+                  accent={theme.accent}
+                  className=""
                   style={inputStyle}
-                  type="date"
-                  value={
-                    form.date ? form.date.split("/").reverse().join("-") : ""
-                  }
-                  onChange={(e) => {
-                    const d = e.target.value.split("-").reverse().join("/");
-                    setForm((f) => ({ ...f, date: d }));
-                  }}
-                  required
                 />
               </div>
               <div>
-                <label style={labelStyle}>שעה</label>
-                <input
-                  style={inputStyle}
-                  type="time"
+                <label style={labelStyle}>שעה *</label>
+                <TimePicker
                   value={form.time}
-                  onChange={set("time")}
+                  onChange={(t) => setForm((f) => ({ ...f, time: t }))}
+                  accent={theme.accent}
+                  className=""
+                  style={inputStyle}
                 />
               </div>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label style={labelStyle}>מספר משתתפים</label>
+                <label style={labelStyle}>מספר משתתפים *</label>
                 <input
                   style={inputStyle}
                   type="number"
                   value={form.num_participants}
                   onChange={set("num_participants")}
+                  required
                 />
               </div>
               <div>
@@ -311,6 +282,22 @@ export default function BookPage() {
                 value={form.notes}
                 onChange={set("notes")}
               />
+            </div>
+            <div>
+              <label style={labelStyle}>אופן תשלום *</label>
+              <select
+                style={inputStyle}
+                value={form.payment_method}
+                onChange={set("payment_method")}
+                required
+              >
+                <option value="">בחר...</option>
+                {PAYMENT_METHODS.map((m) => (
+                  <option key={m} value={m}>
+                    {m}
+                  </option>
+                ))}
+              </select>
             </div>
           </div>
 

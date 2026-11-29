@@ -1,6 +1,10 @@
+import { getCancelTerms, getTheme } from '@/lib/theme'
+
 export function generateOrderHtml(tour, type = 'order') {
   const isQuote = type === 'quote'
   const title = isQuote ? 'הצעת מחיר' : 'הזמנה'
+  const theme = getTheme(tour.event_type)
+  const cancelTerms = getCancelTerms(tour.event_type).join(' &nbsp;|&nbsp;\n    ')
 
   const logoUrl = 'https://tsfat.org.il/wp-content/uploads/2022/07/logo_tansperency-tsfat.png'
 
@@ -12,7 +16,7 @@ export function generateOrderHtml(tour, type = 'order') {
     { label: 'מייל איש קשר', value: tour.contact_email },
     { label: 'תיאור המשתתפים', value: tour.participants_desc },
     { label: 'מספר משתתפים', value: tour.num_participants },
-    { label: 'סוג האירוע', value: tour.event_type },
+    { label: 'אירוע', value: tour.event_type },
     { label: 'תוספות / הערות', value: tour.notes },
     { label: 'תאריך', value: tour.date },
     { label: 'שעה', value: tour.time },
@@ -49,7 +53,7 @@ export function generateOrderHtml(tour, type = 'order') {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      border-bottom: 3px solid #d97418;
+      border-bottom: 3px solid ${theme.accent};
       padding-bottom: 20px;
       margin-bottom: 28px;
     }
@@ -57,7 +61,7 @@ export function generateOrderHtml(tour, type = 'order') {
     .doc-title {
       font-size: 22px;
       font-weight: bold;
-      color: #d97418;
+      color: ${theme.accent};
     }
     .doc-subtitle {
       font-size: 13px;
@@ -118,9 +122,7 @@ export function generateOrderHtml(tour, type = 'order') {
 
   <div class="footer-box">
     <b>תנאי ביטול (למעט כח עליון):</b><br>
-    עד 21 ימי עסקים קודם האירוע – ללא תשלום &nbsp;|&nbsp;
-    21–14 ימי עסקים – 50% מסכום העסקה &nbsp;|&nbsp;
-    מ-14 ימי עסקים ועד האירוע – 100% מהעסקה
+    ${cancelTerms}
   </div>
 
   <div class="footer-box" style="margin-top:10px">
