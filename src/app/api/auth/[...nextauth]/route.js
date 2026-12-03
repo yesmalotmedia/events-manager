@@ -58,8 +58,9 @@ const authOptions = {
         if (isLocked(ip)) {
           throw new Error("יותר מדי ניסיונות כושלים — נסה שוב בעוד כמה דקות");
         }
+        const typedEmail = (credentials?.email || "").trim().toLowerCase();
         if (
-          credentials?.email === process.env.ADMIN_EMAIL &&
+          typedEmail === (process.env.ADMIN_EMAIL || "").toLowerCase() &&
           credentials?.password === process.env.ADMIN_PASSWORD
         ) {
           recordSuccess(ip);
@@ -68,9 +69,11 @@ const authOptions = {
 
         // Additional users with limited (view-only) access — see
         // src/app/api/users/route.js for how they're created and
-        // src/middleware.js for how role: "viewer" is enforced.
+        // src/middleware.js for how role: "viewer" is enforced. Email match
+        // must be case-insensitive — mobile keyboards auto-capitalize, so a
+        // casing mismatch between signup and login otherwise fails silently.
         const users = readCsv("users.csv");
-        const match = users.find((u) => u.email === credentials?.email);
+        const match = users.find((u) => u.email.trim().toLowerCase() === typedEmail);
         if (match && bcrypt.compareSync(credentials?.password || "", match.password_hash)) {
           recordSuccess(ip);
           return { id: match.id, email: match.email, name: match.name || match.email, role: match.role || "viewer" };

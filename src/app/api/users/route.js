@@ -37,13 +37,14 @@ export async function POST(request) {
     if (!body.email || !body.password) {
       return Response.json({ error: "חסר מייל או סיסמה" }, { status: 400 });
     }
+    const email = body.email.trim().toLowerCase();
     const users = readCsv("users.csv");
-    if (users.some((u) => u.email.toLowerCase() === body.email.toLowerCase())) {
+    if (users.some((u) => u.email.toLowerCase() === email)) {
       return Response.json({ error: "משתמש עם המייל הזה כבר קיים" }, { status: 400 });
     }
     const newUser = {
       id: getNextId(users),
-      email: body.email,
+      email,
       password_hash: bcrypt.hashSync(body.password, 10),
       name: body.name || "",
       role: "viewer", // the only role created here — admin stays the one hardcoded account
