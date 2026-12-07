@@ -72,7 +72,14 @@ export function TourPdfDocument({
   const C = getColors(tour.event_type);
   const isOrder = type === "order";
   const isSigned = !!signatureBuffer;
-  const docType = !isOrder ? "פרטי חיוב" : isSigned ? "הזמנה חתומה" : "הזמנה";
+  const docType =
+    type === "quote"
+      ? "הצעת מחיר"
+      : !isOrder
+        ? "פרטי חיוב"
+        : isSigned
+          ? "הזמנה חתומה"
+          : "הזמנה";
   const title = getDocTitle(tour.event_type, docType);
   const pricing = getItemizedPricing(tour, expenses, suppliers);
 
