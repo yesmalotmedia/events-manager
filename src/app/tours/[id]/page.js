@@ -53,7 +53,6 @@ export default function TourDetailPage() {
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [duplicating, setDuplicating] = useState(false);
   const [successMsg, setSuccessMsg] = useState("");
-  const [sendingQuote, setSendingQuote] = useState(false);
   const [addingExpense, setAddingExpense] = useState(false);
   const [expenseForm, setExpenseForm] = useState(EMPTY_EXPENSE);
   const [editingExpenseId, setEditingExpenseId] = useState(null);
@@ -422,35 +421,6 @@ export default function TourDetailPage() {
     }
   };
 
-  // A quote is informational only — no sign link, no email to the client,
-  // just the branded PDF (type: "quote", see TourPdf.js) emailed to Miel
-  // himself so he can forward it manually when a client asks for a
-  // pre-booking price quote instead of a binding order.
-  const sendQuoteToSelf = async () => {
-    setSendingQuote(true);
-    try {
-      const res = await fetch("/api/send-email", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          tourId: id,
-          type: "quote",
-          toClient: "",
-          toMe: "miel1983@gmail.com",
-          subject: `רוח צפת | ${tour.event_type} — הצעת מחיר`,
-          message: `מצורפת הצעת מחיר עבור ${tour.client_name}.`,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error);
-      setSuccessMsg("הצעת המחיר נשלחה אליך במייל");
-    } catch (e) {
-      alert("שגיאה: " + e.message);
-    } finally {
-      setSendingQuote(false);
-    }
-  };
-
   // For tours closed by רוח צפת's own office — they file the formal
   // payment request themselves (no PDF/sheet/email here, unlike "שלח
   // לנהח״ש"), but Miel is still owed this money, so it still adds the
@@ -672,16 +642,6 @@ export default function TourDetailPage() {
               className="btn-primary text-xs"
             >
               📄 שלח הזמנה
-            </button>
-          )}
-          {!isViewer && (
-            <button
-              onClick={sendQuoteToSelf}
-              disabled={sendingQuote}
-              className="btn-secondary text-xs"
-              title="מפיק הצעת מחיר (ללא קישור חתימה) ושולח אותה אליך בלבד במייל"
-            >
-              {sendingQuote ? "שולח..." : "📄 הצעת מחיר (אליי)"}
             </button>
           )}
           {isOfficeClosed ? (
