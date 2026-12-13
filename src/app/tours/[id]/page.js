@@ -48,6 +48,7 @@ export default function TourDetailPage() {
   const [showAccountingModal, setShowAccountingModal] = useState(false);
   const [showEventOccurredModal, setShowEventOccurredModal] = useState(false);
   const [eventOccurredLoading, setEventOccurredLoading] = useState(false);
+  const [unmarkLoading, setUnmarkLoading] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [accountingLoading, setAccountingLoading] = useState(false);
   const [deleteLoading, setDeleteLoading] = useState(false);
@@ -441,6 +442,21 @@ export default function TourDetailPage() {
     }
   };
 
+  const unmarkEventOccurred = async () => {
+    if (!confirm('לבטל את הסימון "האירוע התקיים"? התנועה שנוספה לספרים תימחק.')) return;
+    setUnmarkLoading(true);
+    try {
+      const res = await fetch(`/api/tours/${id}/unmark-occurred`, { method: "POST" });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
+      load();
+    } catch (e) {
+      alert("שגיאה: " + e.message);
+    } finally {
+      setUnmarkLoading(false);
+    }
+  };
+
   const duplicateTour = async () => {
     setDuplicating(true);
     const res = await fetch(`/api/tours/${id}/duplicate`, { method: "POST" });
@@ -650,9 +666,21 @@ export default function TourDetailPage() {
                 🏢 נסגר ע״י רוח צפת
               </span>
               {eventOccurred ? (
-                <span className="badge-gold flex items-center text-xs px-3 py-2">
-                  ✓ האירוע התקיים
-                </span>
+                <>
+                  <span className="badge-gold flex items-center text-xs px-3 py-2">
+                    ✓ האירוע התקיים
+                  </span>
+                  {!isViewer && (
+                    <button
+                      onClick={unmarkEventOccurred}
+                      disabled={unmarkLoading}
+                      className="text-xs text-stone-500 underline px-1"
+                      title="מבטל את הסימון ואת תנועת הזיכוי שנוספה"
+                    >
+                      {unmarkLoading ? "מבטל..." : "ביטול סימון"}
+                    </button>
+                  )}
+                </>
               ) : (
                 !isViewer && (
                   <button
