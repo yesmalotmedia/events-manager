@@ -9,6 +9,7 @@ const links = [
   { href: '/suppliers',      label: 'ספקים',       icon: '👥', new: '/suppliers/new' },
   { href: '/products',       label: 'מוצרים',      icon: '🛍', new: null },
   { href: '/accounting',     label: 'חשבונאות',    icon: '💰', new: null },
+  { href: '/registrations',  label: 'נרשמים לשישי', icon: '📋', new: null },
 ]
 
 export default function Sidebar({ isOpen = false, onClose = () => {} }) {

@@ -53,6 +53,8 @@ export const config = {
     "/products/:path*",
     "/accounting/:path*",
     "/users/:path*",
+    "/registrations/:path*",
+    "/api/registrations/:path*",
     "/api/tours/:path*",
     "/api/suppliers/:path*",
     "/api/supplier-payments/:path*",
