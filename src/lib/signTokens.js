@@ -19,6 +19,30 @@ export function createSignToken(tourId, paymentRequestId = '') {
   return token
 }
 
+// One token covering several tours at once (e.g. one consolidated order for
+// a client with many separately-booked dates) — tour_ids carries the full
+// list as JSON, tour_id keeps the first one for any code that only reads
+// that field. Every existing single-tour token still has no tour_ids at
+// all, so readers must treat its absence as "not a group token".
+export function createGroupSignToken(tourIds) {
+  const tokens = readCsv('sign_tokens.csv')
+  const token = crypto.randomBytes(24).toString('hex')
+  const newToken = {
+    id: getNextId(tokens),
+    token,
+    tour_id: String(tourIds[0]),
+    tour_ids: JSON.stringify(tourIds.map(String)),
+    payment_request_id: '',
+    created_at: new Date().toISOString(),
+    signed_at: '',
+    status: 'pending',
+    reminder_sent: '',
+  }
+  tokens.push(newToken)
+  writeCsv('sign_tokens.csv', tokens)
+  return token
+}
+
 export function getSignToken(token) {
   const tokens = readCsv('sign_tokens.csv')
   return tokens.find(t => t.token === token) || null

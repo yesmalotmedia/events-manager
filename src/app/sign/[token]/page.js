@@ -12,6 +12,8 @@ export default function SignPage() {
   const [tour, setTour] = useState(null);
   const [pricing, setPricing] = useState(null);
   const [payerAmount, setPayerAmount] = useState(null);
+  const [groupTours, setGroupTours] = useState(null);
+  const [groupTotal, setGroupTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState("");
   const lastPos = useRef(null);
@@ -21,7 +23,10 @@ export default function SignPage() {
       .then((r) => r.json())
       .then((data) => {
         if (data.error) setErrorMsg(data.error);
-        else {
+        else if (Array.isArray(data.tours)) {
+          setGroupTours(data.tours);
+          setGroupTotal(data.groupTotal || 0);
+        } else {
           setTour(data.tour);
           setPricing(data.pricing || null);
           setPayerAmount(typeof data.payerAmount === "number" ? data.payerAmount : null);
@@ -30,8 +35,9 @@ export default function SignPage() {
       });
   }, [token]);
 
-  const theme = tour ? getTheme(tour.event_type) : getTheme("");
-  const hiba = tour ? isHiba(tour.event_type) : false;
+  const primaryTour = tour || (groupTours && groupTours[0]) || null;
+  const theme = primaryTour ? getTheme(primaryTour.event_type) : getTheme("");
+  const hiba = primaryTour ? isHiba(primaryTour.event_type) : false;
 
   const getPos = (e, canvas) => {
     const rect = canvas.getBoundingClientRect();
@@ -163,9 +169,76 @@ export default function SignPage() {
                 {tour.event_type} — הזמנה לחתימה
               </div>
             )}
+            {groupTours && (
+              <div className="text-sm mt-1" style={{ color: theme.textMuted }}>
+                הזמנה מרוכזת — {groupTours.length} אירועים לחתימה
+              </div>
+            )}
           </div>
           <div className="h-1" style={{ background: theme.accent }} />
         </div>
+
+        {/* Group tours list — signing this one token approves every tour
+            listed here at once; each keeps its own date/amount and is
+            still tracked separately everywhere else in the system. */}
+        {groupTours && (
+          <div className="bg-white rounded-xl shadow-sm p-5 space-y-3 text-sm">
+            <h3 className="font-semibold text-sm mb-3" style={{ color: theme.accent }}>
+              פרטי המזמין
+            </h3>
+            {[
+              ["שם המזמין", groupTours[0].client_name],
+              ["ח.פ / מס עמותה", groupTours[0].client_id],
+              ["שם איש קשר", groupTours[0].contact_name],
+              ["טלפון", groupTours[0].contact_phone],
+              ["מייל", groupTours[0].contact_email],
+            ]
+              .filter(([, v]) => v)
+              .map(([label, value]) => (
+                <div
+                  key={label}
+                  className="flex justify-between border-b pb-2"
+                  style={{ borderColor: theme.bgLight }}
+                >
+                  <span style={{ color: theme.textMuted }}>{label}</span>
+                  <span className="font-medium" style={{ color: theme.text }}>
+                    {value}
+                  </span>
+                </div>
+              ))}
+
+            <h3 className="font-semibold text-sm mb-2 pt-2" style={{ color: theme.accent }}>
+              האירועים ({groupTours.length})
+            </h3>
+            <div className="space-y-2">
+              {groupTours.map((t) => (
+                <div
+                  key={t.id}
+                  className="flex justify-between border-b pb-2"
+                  style={{ borderColor: theme.bgLight }}
+                >
+                  <span style={{ color: theme.textMuted }}>
+                    {t.date}
+                    {t.time ? ` ${t.time}` : ""}
+                    <span className="block text-xs" style={{ color: theme.stone }}>
+                      {t.event_type}
+                    </span>
+                  </span>
+                  <span className="font-medium" style={{ color: theme.text }}>
+                    {t.total_amount
+                      ? `${parseFloat(t.total_amount).toLocaleString("he-IL")} ₪`
+                      : "—"}
+                  </span>
+                </div>
+              ))}
+            </div>
+
+            <div className="flex justify-between pt-2 border-t font-bold" style={{ borderColor: theme.bgLight }}>
+              <span style={{ color: theme.accent }}>סה"כ לתשלום ({groupTours.length} אירועים)</span>
+              <span style={{ color: theme.accent }}>{groupTotal.toLocaleString("he-IL")} ₪</span>
+            </div>
+          </div>
+        )}
 
         {/* Tour details */}
         {tour && (

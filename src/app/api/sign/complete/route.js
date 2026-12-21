@@ -2,6 +2,7 @@ import { readCsv, writeCsv } from "@/lib/csv";
 import { getSignToken, markTokenSigned } from "@/lib/signTokens";
 import { renderToBuffer } from "@react-pdf/renderer";
 import { TourPdfDocument } from "@/components/ui/TourPdf";
+import { TourGroupPdfDocument } from "@/components/ui/TourGroupPdf";
 import { getLogoBuffer } from "@/lib/logoData";
 import { savePdf } from "@/lib/pdfStorage";
 import { Resend } from "resend";
@@ -25,6 +26,61 @@ export async function POST(request) {
     }
 
     const tours = readCsv("tours.csv");
+
+    // A group token (several tours approved by one signature) is handled
+    // entirely separately here — it builds one combined PDF, updates every
+    // linked tour's status, and returns. The single-tour path below is
+    // untouched and keeps running exactly as before for every other token.
+    if (tokenRecord.tour_ids) {
+      const tourIds = JSON.parse(tokenRecord.tour_ids);
+      const groupTours = tourIds.map((id) => tours.find((t) => t.id === id)).filter(Boolean);
+      if (groupTours.length === 0) {
+        return Response.json({ error: "אירועים לא נמצאו" }, { status: 404 });
+      }
+
+      const base64Data = signatureDataUrl.replace(/^data:image\/\w+;base64,/, "");
+      const signatureBuffer = Buffer.from(base64Data, "base64");
+      const logoBuffer = getLogoBuffer();
+      const buffer = await renderToBuffer(
+        createElement(TourGroupPdfDocument, { tours: groupTours, signatureBuffer, logoBuffer }),
+      );
+      const fileName = `${groupTours[0].client_name}_מרוכז_חתום.pdf`.replace(/[\/\\:]/g, "");
+      const docId = `S${tokenRecord.id}`;
+      savePdf(docId, buffer);
+
+      const recipients = ["miel1983@gmail.com"];
+      if (groupTours[0].contact_email) recipients.push(groupTours[0].contact_email);
+      const subject = `רוח צפת | הזמנה מרוכזת — ${groupTours.length} אירועים — נחתמה`;
+      for (const to of recipients) {
+        try {
+          const { error } = await resend.emails.send({
+            from: process.env.RESEND_FROM || "onboarding@resend.dev",
+            to,
+            subject,
+            html: `
+            <div dir="rtl" style="font-family:Arial,sans-serif;max-width:600px;margin:auto;">
+              <div style="background:#2C4A7C;padding:24px;border-radius:8px;">
+                <h2 style="color:white;margin:0;font-size:18px;">${subject}</h2>
+              </div>
+            </div>`,
+            attachments: [{ filename: fileName, content: buffer }],
+          });
+          if (error) console.error("Sign-complete email error:", error.message || error);
+        } catch (e) {
+          console.error("Sign-complete email error:", e.message);
+        }
+      }
+
+      markTokenSigned(token);
+      const idSet = new Set(tourIds);
+      const updatedTours = tours.map((t) =>
+        idSet.has(t.id) ? { ...t, status: "הזמנה אושרה" } : t,
+      );
+      writeCsv("tours.csv", updatedTours);
+
+      return Response.json({ success: true });
+    }
+
     const tour = tours.find((t) => t.id === tokenRecord.tour_id);
     if (!tour) return Response.json({ error: "אירוע לא נמצא" }, { status: 404 });
     const allExpenses = readCsv("expenses.csv");

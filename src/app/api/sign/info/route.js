@@ -14,6 +14,19 @@ export async function GET(request) {
     if (!tokenRecord) return Response.json({ error: 'קישור לא תקין או פג תוקף' }, { status: 404 })
     if (tokenRecord.status === 'signed') return Response.json({ error: 'ההזמנה כבר נחתמה' }, { status: 400 })
 
+    // A group token (several tours under one signature) carries its own
+    // list of tour ids — handled entirely separately from the single-tour
+    // path below, which keeps running exactly as before for every other
+    // token.
+    if (tokenRecord.tour_ids) {
+      const tourIds = JSON.parse(tokenRecord.tour_ids)
+      const allTours = readCsv('tours.csv')
+      const groupTours = tourIds.map(id => allTours.find(t => t.id === id)).filter(Boolean)
+      if (groupTours.length === 0) return Response.json({ error: 'אירועים לא נמצאו' }, { status: 404 })
+      const groupTotal = groupTours.reduce((s, t) => s + (parseFloat(t.total_amount) || 0), 0)
+      return Response.json({ tours: groupTours, groupTotal })
+    }
+
     const tours = readCsv('tours.csv')
     const tour = tours.find(t => t.id === tokenRecord.tour_id)
     if (!tour) return Response.json({ error: 'אירוע לא נמצא' }, { status: 404 })

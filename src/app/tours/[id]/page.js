@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import SendDocumentModal from "@/components/ui/SendDocumentModal";
+import SendGroupDocumentModal from "@/components/ui/SendGroupDocumentModal";
 import ConfirmModal from "@/components/ui/ConfirmModal";
 
 const STATUSES = [
@@ -45,6 +46,7 @@ export default function TourDetailPage() {
   const [suppliers, setSuppliers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showSendModal, setShowSendModal] = useState(false);
+  const [showGroupSendModal, setShowGroupSendModal] = useState(false);
   const [showAccountingModal, setShowAccountingModal] = useState(false);
   const [showEventOccurredModal, setShowEventOccurredModal] = useState(false);
   const [eventOccurredLoading, setEventOccurredLoading] = useState(false);
@@ -533,6 +535,16 @@ export default function TourDetailPage() {
         />
       )}
 
+      {showGroupSendModal && (
+        <SendGroupDocumentModal
+          tour={tour}
+          onClose={() => setShowGroupSendModal(false)}
+          onSent={() => {
+            load();
+          }}
+        />
+      )}
+
       {showDeleteModal && (
         <ConfirmModal
           title="מחיקת אירוע"
@@ -658,6 +670,16 @@ export default function TourDetailPage() {
               className="btn-primary text-xs"
             >
               📄 שלח הזמנה
+            </button>
+          )}
+          {!isViewer && (
+            <button
+              onClick={() => setShowGroupSendModal(true)}
+              className="text-xs font-medium px-4 py-2 rounded-lg transition-colors"
+              style={{ background: "white", color: "#2C4A7C", border: "1px solid #adc5e5" }}
+              title="הזמנה אחת שמכסה כמה אירועים של אותו לקוח, בחתימה אחת"
+            >
+              🧾 הזמנה מרוכזת
             </button>
           )}
           {isOfficeClosed ? (
