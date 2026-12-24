@@ -52,19 +52,30 @@ function PlaceholderTile({ label, icon, className = "aspect-[4/3]", dark = false
   );
 }
 
+// עטיפה נפרדת מהכפתור עצמו, מכוונת כוונה חשובה:
+// 1) מרכוז עם flex (inset-x-0 + justify-center) ולא עם left-1/2 +
+//    translate-x - טרנספורם בשילוב עם animate-bounce (שגם הוא מפעיל
+//    transform על כל פריים) "דורס" את ה-translateX ומבטל את המרכוז, מה
+//    שגרם לסמן להיראות קצת ימינה ממרכז התוכן (נבדק ונמדד בפועל).
+// 2) sticky ולא absolute - בסקשן שגובה התוכן שלו עולה על מסך אחד (למשל
+//    "וידאו"/"גלריה"), עם absolute הסמן תקוע בתחתית הסקשן הארוך ולא
+//    נראה אחרי scrollIntoView לראש הסקשן; עם sticky הוא נשאר צמוד לתחתית
+//    המסך כל עוד הסקשן (ה-containing block שלו) עדיין בתצוגה.
 function ScrollToNextButton({ targetId, dark = false }) {
   return (
-    <button
-      type="button"
-      onClick={() => document.getElementById(targetId)?.scrollIntoView({ behavior: "smooth", block: "start" })}
-      aria-label="גלילה לתוכן הבא"
-      className="absolute bottom-6 left-1/2 -translate-x-1/2 z-10 flex items-center justify-center transition animate-bounce"
-      style={{ color: dark ? "rgba(255,255,255,0.6)" : theme.textMuted }}
-    >
-      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-        <path d="M6 9l6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-    </button>
+    <div className="sticky bottom-6 inset-x-0 z-10 flex justify-center pointer-events-none">
+      <button
+        type="button"
+        onClick={() => document.getElementById(targetId)?.scrollIntoView({ behavior: "smooth", block: "start" })}
+        aria-label="גלילה לתוכן הבא"
+        className="pointer-events-auto flex items-center justify-center transition animate-bounce"
+        style={{ color: dark ? "rgba(255,255,255,0.6)" : theme.textMuted }}
+      >
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <path d="M6 9l6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </button>
+    </div>
   );
 }
 
@@ -520,18 +531,23 @@ export default function HibaEpkPage() {
             </a>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={() =>
-            document.getElementById("about")?.scrollIntoView({ behavior: "smooth", block: "start" })
-          }
-          aria-label="גלילה לתוכן הבא"
-          className="absolute bottom-6 left-1/2 -translate-x-1/2 text-white/80 hover:text-white transition animate-bounce"
-        >
-          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M6 9l6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </button>
+        {/* עטיפה עם flex+inset-x-0 במקום left-1/2+translate-x: animate-bounce
+            מפעיל transform על כל פריים ו"דורס" טרנספורם-מרכוז על אותו
+            אלמנט, מה שהזיז את הסמן קצת ימינה ממרכז התוכן בפועל. */}
+        <div className="absolute bottom-6 inset-x-0 flex justify-center pointer-events-none">
+          <button
+            type="button"
+            onClick={() =>
+              document.getElementById("about")?.scrollIntoView({ behavior: "smooth", block: "start" })
+            }
+            aria-label="גלילה לתוכן הבא"
+            className="pointer-events-auto text-white/80 hover:text-white transition animate-bounce"
+          >
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M6 9l6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
+        </div>
       </section>
 
       {/* Hero - נייד: התמונה פנורמית ורחבה מאוד, ובגובה מסך מלא נשאר ממנה
