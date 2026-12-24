@@ -63,6 +63,12 @@ export async function GET() {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
 
+    // Per date: registrants are deduped by phone (one person = one entry
+    // in the phone list, confirmed against Miel's own manual count), but
+    // participants is the raw sum of every submission's headcount - a
+    // phone that submitted twice (e.g. updating their group size) is
+    // still one registrant but contributes both headcounts to the total,
+    // matching how Miel counts attendees himself.
     const byDate = new Map();
     for (const r of rows) {
       const tourField = r[6] || "";
@@ -74,7 +80,6 @@ export async function GET() {
       const phone = (r[3] || "").trim();
       if (!byDate.has(dateStr)) byDate.set(dateStr, { phones: new Set(), participants: 0 });
       const entry = byDate.get(dateStr);
-      if (entry.phones.has(phone)) continue; // duplicate submission for the same person
       entry.phones.add(phone);
       entry.participants += count;
     }
