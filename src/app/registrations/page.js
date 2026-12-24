@@ -3,11 +3,39 @@ import { Fragment, useEffect, useState } from "react";
 
 const REFRESH_MS = 60_000;
 
+// ההודעה הקבועה שמיאל שולח בוואטסאפ לנרשמי "לקראת שבת בצפת" - רק
+// התאריך (יום.חודש) משתנה משבוע לשבוע, שאר הטקסט קבוע.
+function buildConfirmationMessage(dateStr) {
+  const [d, m] = dateStr.split("/");
+  const dateLabel = `${parseInt(d, 10)}.${parseInt(m, 10)}`;
+  return `הי,
+זה מיאל מרוח צפת 🤠
+איזה כיף שנרשמתם לסיור המוזיקלי „לקראת שבת בצפת" 🎶
+
+⏰ הסיור יתקיים ב־
+יום שישי, ${dateLabel} | בשעה 11:00 | משך הסיור כשעתיים
+📍 נקודת מפגש:
+מול התערוכה הכללית צפת, ליד מאפיית בלה
+https://waze.com/ul/hsvc5x9mpw
+🚗 מגיעים ברכב?
+מומלץ לכתוב בוויז לשכת התעסוקה צפת, למצוא חניה באזור, ומשם הליכה קצרה (כ־5 דקות) עד לנקודת המפגש.
+🔹 נגישות: המסלול כולל מדרגות.
+
+🙋‍♂️ שאלות? רוצים המלצה למסעדה טובה או מקום יפה לטייל בו אחרי הסיור? דברו איתנו בשמחה 👍
+
+⛱️ הסיור ללא תשלום מוגדר — בסיום, אם תרצו, תוכלו להשאיר טיפ 🩵
+
+🙏 שלחו לנו בבקשה מספר משתתפים עדכני
+
+מחכים לכם 🙂`;
+}
+
 export default function RegistrationsPage() {
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const [openDate, setOpenDate] = useState(null);
   const [copiedDate, setCopiedDate] = useState(null);
+  const [copiedMessageDate, setCopiedMessageDate] = useState(null);
 
   const load = async () => {
     try {
@@ -86,17 +114,30 @@ export default function RegistrationsPage() {
                                   </span>
                                 ))}
                               </div>
-                              <button
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  navigator.clipboard.writeText(row.phones.join("\n"));
-                                  setCopiedDate(row.date);
-                                  setTimeout(() => setCopiedDate(null), 2000);
-                                }}
-                                className="text-xs px-3 py-1.5 rounded-lg border border-stone-300 bg-white text-stone-700 hover:bg-stone-100"
-                              >
-                                {copiedDate === row.date ? "הועתק!" : "העתק את כל המספרים"}
-                              </button>
+                              <div className="flex flex-wrap gap-2">
+                                <button
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    navigator.clipboard.writeText(row.phones.join("\n"));
+                                    setCopiedDate(row.date);
+                                    setTimeout(() => setCopiedDate(null), 2000);
+                                  }}
+                                  className="text-xs px-3 py-1.5 rounded-lg border border-stone-300 bg-white text-stone-700 hover:bg-stone-100"
+                                >
+                                  {copiedDate === row.date ? "הועתק!" : "העתק את כל המספרים"}
+                                </button>
+                                <button
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    navigator.clipboard.writeText(buildConfirmationMessage(row.date));
+                                    setCopiedMessageDate(row.date);
+                                    setTimeout(() => setCopiedMessageDate(null), 2000);
+                                  }}
+                                  className="text-xs px-3 py-1.5 rounded-lg border border-stone-300 bg-white text-stone-700 hover:bg-stone-100"
+                                >
+                                  {copiedMessageDate === row.date ? "הועתק!" : "העתק הודעת אישור לשבוע זה"}
+                                </button>
+                              </div>
                             </div>
                           ) : (
                             <div className="text-stone-400 text-sm">אין מספרי טלפון זמינים</div>
