@@ -16,9 +16,13 @@ const VIEWER_BLOCKED_PAGES = [
 ];
 
 // דומיין ציבורי נפרד (תת-דומיין בדומיין שכבר בבעלותנו) שמוביל ישירות לעמוד
-// ה-EPK של היבא, בלי לחשוף את כתובת ה-Railway המכוערת. שכתוב בלבד (לא
-// redirect) כדי שכתובת הדפדפן תישאר הדומיין הנקי - וקורה לפני withAuth,
-// כדי שלא יידרש login לכתובת הזו.
+// ה-EPK של היבא, בלי לחשוף את כתובת ה-Railway המכוערת. קורה לפני withAuth,
+// כדי שלא יידרש login לכתובת הזו. redirect ולא rewrite בכוונה: עם rewrite
+// הדפדפן ממשיך לחשוב שה-pathname הוא "/" (usePathname בצד הלקוח לא "רואה"
+// שכתוב שקרה ב-middleware), ואז ConditionalShell חושב שזה דף מנהל רגיל
+// ועוטף אותו בסיידבר הניהול - נבדק ונצפה בפועל. redirect משנה את ה-URL
+// בפועל ל-/epk/hiba, כך שה-pathname האמיתי תואם ו-ConditionalShell מזהה
+// את זה נכון כציבורי.
 const HIBA_PUBLIC_HOSTS = ["hiba.thestreetspirit.com"];
 
 const authMiddleware = withAuth(
@@ -54,7 +58,7 @@ const authMiddleware = withAuth(
 export default function middleware(req, event) {
   const forwardedHost = req.headers.get("x-forwarded-host") || req.nextUrl.hostname;
   if (HIBA_PUBLIC_HOSTS.includes(forwardedHost) && req.nextUrl.pathname === "/") {
-    return NextResponse.rewrite(new URL("/epk/hiba", req.url));
+    return NextResponse.redirect(new URL("/epk/hiba", req.url));
   }
   return authMiddleware(req, event);
 }
