@@ -627,6 +627,9 @@ export default function HibaEpkPage() {
           רגעים מהבמה
         </h2>
         <GallerySection images={HIBA_BAND.gallery.slice(0, 20)} onOpen={setLightbox} />
+        <p className="mt-4 text-xs" style={{ color: theme.darkTextMuted }}>
+          צילומים: אדר ענקי, שיר תשובה, יעקב בוטה
+        </p>
       </FullScreenSection>
 
       {/* סקשן "הופעות קרובות" הוסר זמנית מהעמוד - הקוד שלו נשאר למטה בהערה
