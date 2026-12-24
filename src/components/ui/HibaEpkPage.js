@@ -481,7 +481,7 @@ export default function HibaEpkPage() {
         }}
       >
         <div className="max-w-2xl">
-          <div className="text-5xl sm:text-6xl font-bold tracking-wide text-white mb-4 text-right">
+          <div className="text-5xl sm:text-6xl font-bold tracking-wide text-white mb-4">
             {HIBA_BAND.name}
           </div>
           <p className="text-lg sm:text-xl text-white/90">{HIBA_BAND.tagline}</p>
@@ -528,7 +528,7 @@ export default function HibaEpkPage() {
           />
         )}
         <div className="px-6 py-10 text-center">
-          <div className="text-4xl font-bold tracking-wide mb-3 text-right" style={{ color: theme.text }}>
+          <div className="text-4xl font-bold tracking-wide mb-3" style={{ color: theme.text }}>
             {HIBA_BAND.name}
           </div>
           <p className="text-base" style={{ color: theme.textMuted }}>
