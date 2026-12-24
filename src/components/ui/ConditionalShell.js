@@ -6,9 +6,9 @@ import BugReportButton from './BugReportButton'
 
 const PUBLIC_PATHS = ['/sign', '/book', '/login', '/epk']
 
-export default function ConditionalShell({ children }) {
+export default function ConditionalShell({ children, isPublicHost = false }) {
   const pathname = usePathname()
-  const isPublic = PUBLIC_PATHS.some(p => pathname.startsWith(p))
+  const isPublic = isPublicHost || PUBLIC_PATHS.some(p => pathname.startsWith(p))
   const [sidebarOpen, setSidebarOpen] = useState(false)
 
   if (isPublic) {

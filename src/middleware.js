@@ -1,5 +1,6 @@
 import { withAuth } from "next-auth/middleware";
 import { NextResponse } from "next/server";
+import { HIBA_PUBLIC_HOSTS } from "@/lib/publicHosts";
 
 // Pages a "viewer" (limited, view-only) user may never even navigate to —
 // everything else under the matcher below (/tours, /tours/[id],
@@ -15,15 +16,14 @@ const VIEWER_BLOCKED_PAGES = [
   /^\/users(\/.*)?$/,
 ];
 
-// דומיין ציבורי נפרד (תת-דומיין בדומיין שכבר בבעלותנו) שמוביל ישירות לעמוד
-// ה-EPK של היבא, בלי לחשוף את כתובת ה-Railway המכוערת. קורה לפני withAuth,
-// כדי שלא יידרש login לכתובת הזו. redirect ולא rewrite בכוונה: עם rewrite
-// הדפדפן ממשיך לחשוב שה-pathname הוא "/" (usePathname בצד הלקוח לא "רואה"
-// שכתוב שקרה ב-middleware), ואז ConditionalShell חושב שזה דף מנהל רגיל
-// ועוטף אותו בסיידבר הניהול - נבדק ונצפה בפועל. redirect משנה את ה-URL
-// בפועל ל-/epk/hiba, כך שה-pathname האמיתי תואם ו-ConditionalShell מזהה
-// את זה נכון כציבורי.
-const HIBA_PUBLIC_HOSTS = ["hiba.thestreetspirit.com"];
+// דומיין ציבורי נפרד (תת-דומיין בדומיין שכבר בבעלותנו, ראו
+// src/lib/publicHosts.js) שמוביל ישירות לעמוד ה-EPK של היבא, בלי לחשוף
+// את כתובת ה-Railway המכוערת. קורה לפני withAuth, כדי שלא יידרש login.
+// rewrite (לא redirect) כדי שה-URL הציבורי יישאר נקי ("/" בלבד) - חשוב:
+// עם rewrite לבדו ה-pathname שה-client רואה (usePathname) נשאר "/", לכן
+// layout.js מזהה את הדומיין הציבורי בצד השרת (דרך headers()) ומעביר
+// isPublicHost ל-ConditionalShell, שלא מסתמך רק על ה-pathname - אחרת הדף
+// היה נעטף בטעות בסיידבר הניהול (נבדק ונצפה בפועל לפני התיקון הזה).
 
 const authMiddleware = withAuth(
   function middleware(req) {
@@ -58,7 +58,7 @@ const authMiddleware = withAuth(
 export default function middleware(req, event) {
   const forwardedHost = req.headers.get("x-forwarded-host") || req.nextUrl.hostname;
   if (HIBA_PUBLIC_HOSTS.includes(forwardedHost) && req.nextUrl.pathname === "/") {
-    return NextResponse.redirect(new URL("/epk/hiba", req.url));
+    return NextResponse.rewrite(new URL("/epk/hiba", req.url));
   }
   return authMiddleware(req, event);
 }
