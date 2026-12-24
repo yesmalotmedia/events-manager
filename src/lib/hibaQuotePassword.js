@@ -1,11 +1,13 @@
 import crypto from "crypto";
 
-// סיסמת ה-PDF של הצעת המחיר מתחלפת אוטומטית כל חודש, בלי שום cron/משימה
+// סיסמת ה-PDF של הצעת המחיר מתחלפת אוטומטית כל שבוע, בלי שום cron/משימה
 // מתוזמנת שצריכה "לעדכן" אותה בפועל - היא פשוט נגזרת (HMAC) מסוד קבוע
-// (HIBA_QUOTE_PDF_SECRET, לא צריך לשנות אותו ידנית אף פעם) יחד עם מחרוזת
-// "שנה-חודש" נוכחית, כך שהשרת מחשב בכל בקשה מחדש מה הסיסמה התקפה כרגע.
+// (HIBA_QUOTE_PDF_SECRET, לא צריך לשנות אותו ידנית אף פעם) יחד עם מספר
+// השבוע הנוכחי (UTC, מאז epoch), כך שהשרת מחשב בכל בקשה מחדש מה הסיסמה
+// התקפה כרגע.
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 function periodKey(date) {
-  return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}`;
+  return String(Math.floor(date.getTime() / WEEK_MS));
 }
 
 export function getCurrentQuotePdfPassword(date = new Date()) {

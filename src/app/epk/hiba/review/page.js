@@ -88,7 +88,7 @@ export default function HibaGalleryReviewPage() {
           {selected.size} תמונות מסומנות מתוך {manifest.length}. לחיצה על תמונה מסמנת/מבטלת סימון.
         </p>
         <p className="text-sm mb-3">
-          סיסמת הצעת המחיר (PDF) הנוכחית, מתחלפת אוטומטית כל חודש:{" "}
+          סיסמת הצעת המחיר (PDF) הנוכחית, מתחלפת אוטומטית כל שבוע:{" "}
           <span className="font-mono font-bold bg-gray-100 px-2 py-0.5 rounded">
             {quotePassword ?? "..."}
           </span>
