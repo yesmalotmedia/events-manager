@@ -66,11 +66,12 @@ export async function GET() {
         date: dateStr,
         registrants: phones.size,
         participants,
+        phones: [...phones].filter(Boolean),
         sortKey: parseDdMmYyyy(dateStr),
       }))
       .filter((r) => r.sortKey >= today)
       .sort((a, b) => a.sortKey - b.sortKey)
-      .map(({ date, registrants, participants }) => ({ date, registrants, participants }));
+      .map(({ date, registrants, participants, phones }) => ({ date, registrants, participants, phones }));
 
     return Response.json({ upcoming, generatedAt: new Date().toISOString() });
   } catch (e) {

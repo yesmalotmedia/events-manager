@@ -1,11 +1,13 @@
 "use client";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 
 const REFRESH_MS = 60_000;
 
 export default function RegistrationsPage() {
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
+  const [openDate, setOpenDate] = useState(null);
+  const [copiedDate, setCopiedDate] = useState(null);
 
   const load = async () => {
     try {
@@ -54,13 +56,57 @@ export default function RegistrationsPage() {
               </tr>
             </thead>
             <tbody>
-              {data.upcoming.map((row) => (
-                <tr key={row.date} className="border-t border-stone-100">
-                  <td className="px-4 py-3 font-medium text-stone-900">{row.date}</td>
-                  <td className="px-4 py-3 text-stone-700">{row.registrants}</td>
-                  <td className="px-4 py-3 text-stone-700">{row.participants}</td>
-                </tr>
-              ))}
+              {data.upcoming.map((row) => {
+                const isOpen = openDate === row.date;
+                return (
+                  <Fragment key={row.date}>
+                    <tr
+                      onClick={() => setOpenDate(isOpen ? null : row.date)}
+                      className="border-t border-stone-100 cursor-pointer hover:bg-stone-50"
+                    >
+                      <td className="px-4 py-3 font-medium text-stone-900">
+                        <span className="inline-block ml-2 text-stone-400">{isOpen ? "▾" : "▸"}</span>
+                        {row.date}
+                      </td>
+                      <td className="px-4 py-3 text-stone-700">{row.registrants}</td>
+                      <td className="px-4 py-3 text-stone-700">{row.participants}</td>
+                    </tr>
+                    {isOpen && (
+                      <tr className="border-t border-stone-100 bg-stone-50">
+                        <td colSpan={3} className="px-4 py-3">
+                          {row.phones?.length > 0 ? (
+                            <div className="space-y-2">
+                              <div className="flex flex-wrap gap-2">
+                                {row.phones.map((phone) => (
+                                  <span
+                                    key={phone}
+                                    className="px-2 py-1 rounded-lg bg-white border border-stone-200 text-stone-700 text-xs"
+                                  >
+                                    {phone}
+                                  </span>
+                                ))}
+                              </div>
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  navigator.clipboard.writeText(row.phones.join("\n"));
+                                  setCopiedDate(row.date);
+                                  setTimeout(() => setCopiedDate(null), 2000);
+                                }}
+                                className="text-xs px-3 py-1.5 rounded-lg border border-stone-300 bg-white text-stone-700 hover:bg-stone-100"
+                              >
+                                {copiedDate === row.date ? "הועתק!" : "העתק את כל המספרים"}
+                              </button>
+                            </div>
+                          ) : (
+                            <div className="text-stone-400 text-sm">אין מספרי טלפון זמינים</div>
+                          )}
+                        </td>
+                      </tr>
+                    )}
+                  </Fragment>
+                );
+              })}
             </tbody>
           </table>
         </div>
