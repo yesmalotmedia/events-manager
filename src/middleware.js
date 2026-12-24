@@ -52,6 +52,7 @@ const authMiddleware = withAuth(
 );
 
 export default function middleware(req, event) {
+  console.log("[hiba-debug]", JSON.stringify({ host: req.nextUrl.hostname, path: req.nextUrl.pathname }));
   if (HIBA_PUBLIC_HOSTS.includes(req.nextUrl.hostname) && req.nextUrl.pathname === "/") {
     return NextResponse.rewrite(new URL("/epk/hiba", req.url));
   }
