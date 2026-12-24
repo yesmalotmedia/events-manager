@@ -8,6 +8,13 @@ export const dynamic = "force-dynamic";
 // src/lib/sheetsSync.js for that one). Rows are not sorted by date and
 // the same date can appear with two slightly different text variants in
 // column G, so matching is done on the date digits only, not full text.
+// Column G also has two date-format eras: older rows (2025 and earlier)
+// write a 2-digit year ("26/12/25"), newer rows a 4-digit year
+// ("26/12/2026"). A regex requiring 4 digits silently drops every 2-digit
+// row instead of counting it, so both are matched and the year is
+// normalized to a canonical D/M/YYYY string (no leading zeros) before
+// being used as the grouping key, so the same date never splits into two
+// buckets over a padding or year-length difference.
 const REGISTRATIONS_SHEET_ID = "1dq2TFOUEpdOfIXa8QhOLA04bT_WCk1miXelgc8q_Jxs";
 const TAB_NAME = "תגובות לטופס 1";
 
@@ -31,6 +38,18 @@ function parseDdMmYyyy(str) {
   return new Date(y, m - 1, d);
 }
 
+// Matches both "D/M/YYYY" and the older sheet rows' "D/M/YY", and returns
+// a canonical "D/M/YYYY" string (no leading zeros) so the same calendar
+// date always produces the same grouping key regardless of which era or
+// padding style the row was written in.
+function extractCanonicalDate(tourField) {
+  const match = tourField.match(/(\d{1,2})\/(\d{1,2})\/(\d{4}|\d{2})/);
+  if (!match) return null;
+  const [, dPart, mPart, yPart] = match;
+  const year = yPart.length === 2 ? 2000 + parseInt(yPart, 10) : parseInt(yPart, 10);
+  return `${parseInt(dPart, 10)}/${parseInt(mPart, 10)}/${year}`;
+}
+
 export async function GET() {
   try {
     const auth = getAuth();
@@ -47,9 +66,8 @@ export async function GET() {
     const byDate = new Map();
     for (const r of rows) {
       const tourField = r[6] || "";
-      const match = tourField.match(/(\d{1,2}\/\d{1,2}\/\d{4})/);
-      if (!match) continue;
-      const dateStr = match[1];
+      const dateStr = extractCanonicalDate(tourField);
+      if (!dateStr) continue;
       const count = parseInt(r[5] || "0", 10);
       if (!count) continue; // 0 participants = cancelled by phone, per existing convention
 
