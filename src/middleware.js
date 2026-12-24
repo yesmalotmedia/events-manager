@@ -111,6 +111,7 @@ export const config = {
     "/epk/hiba/review/:path*",
     "/api/registrations/:path*",
     "/api/hiba-epk/gallery-review/:path*",
+    "/api/hiba-epk/current-password",
     "/api/tours/:path*",
     "/api/suppliers/:path*",
     "/api/supplier-payments/:path*",

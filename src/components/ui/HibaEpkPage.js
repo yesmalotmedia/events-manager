@@ -419,6 +419,10 @@ function VideosSection({ videos = [], placeholderCount = 0, dark = false }) {
 
 export default function HibaEpkPage() {
   const [lightbox, setLightbox] = useState(null);
+  const [quoteModalOpen, setQuoteModalOpen] = useState(false);
+  const [quotePasswordInput, setQuotePasswordInput] = useState("");
+  const [quoteError, setQuoteError] = useState(null);
+  const [quoteLoading, setQuoteLoading] = useState(false);
 
   // מניעת ניגון מקביל בסקשן ההופעות: כשסרטון מתחיל לנגן, כל סרטון אחר
   // שמתנגן נעצר אוטומטית (וחוזר בעצמו לתמונת הכיסוי שלו).
@@ -439,27 +443,48 @@ export default function HibaEpkPage() {
     setActiveVideoId((prev) => (prev === id ? null : prev));
   }, []);
 
-  // הצעת המחיר כוללת מחירים, ולכן ההורדה שלה מוגנת בסיסמה (זמנית, לשינוי בהמשך).
-  const handleDownloadQuotePdf = useCallback(async () => {
-    const password = window.prompt("הזן סיסמה להורדת הצעת המחיר:");
-    if (password === null) return;
-    try {
-      const res = await fetch(`/api/hiba-epk/quote-pdf?password=${encodeURIComponent(password)}`);
-      if (!res.ok) {
-        window.alert("סיסמה שגויה");
-        return;
-      }
-      const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "hiba-haatzaat-mechir.pdf";
-      a.click();
-      URL.revokeObjectURL(url);
-    } catch {
-      window.alert("שגיאה בהורדת הקובץ, נסה שוב");
-    }
+  // הצעת המחיר כוללת מחירים, ולכן ההורדה שלה מוגנת בסיסמה (מתחלפת אוטומטית
+  // מדי חודש, ראו src/lib/hibaQuotePassword.js). במקום window.prompt/alert
+  // הדיפולטיביים - מודאל מעוצב בסגנון ה-lightbox למטה.
+  const openQuoteModal = useCallback(() => {
+    setQuotePasswordInput("");
+    setQuoteError(null);
+    setQuoteModalOpen(true);
   }, []);
+
+  const closeQuoteModal = useCallback(() => {
+    setQuoteModalOpen(false);
+  }, []);
+
+  const handleQuotePasswordSubmit = useCallback(
+    async (e) => {
+      e.preventDefault();
+      setQuoteLoading(true);
+      setQuoteError(null);
+      try {
+        const res = await fetch(
+          `/api/hiba-epk/quote-pdf?password=${encodeURIComponent(quotePasswordInput)}`
+        );
+        if (!res.ok) {
+          setQuoteError("סיסמה שגויה");
+          return;
+        }
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "hiba-haatzaat-mechir.pdf";
+        a.click();
+        URL.revokeObjectURL(url);
+        setQuoteModalOpen(false);
+      } catch {
+        setQuoteError("שגיאה בהורדת הקובץ, נסה שוב");
+      } finally {
+        setQuoteLoading(false);
+      }
+    },
+    [quotePasswordInput]
+  );
 
   // כפתור "יצירת קשר" בראש העמוד צריך לגלול עד ממש סוף הדף (שם נמצאים כפתורי
   // יצירת הקשר עצמם), לא רק לראש סקשן "הזמנת הופעה" - אחרת הכפתורים לא
@@ -714,7 +739,7 @@ export default function HibaEpkPage() {
         <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
           <button
             type="button"
-            onClick={handleDownloadQuotePdf}
+            onClick={openQuoteModal}
             className="inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 font-semibold text-white text-sm shadow transition w-full sm:w-64"
             style={{ background: theme.accent }}
           >
@@ -735,6 +760,64 @@ export default function HibaEpkPage() {
           )}
         </div>
       </FullScreenSection>
+
+      {/* מודאל סיסמת הצעת מחיר */}
+      {quoteModalOpen && (
+        <div
+          className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-6"
+          onClick={closeQuoteModal}
+        >
+          <form
+            onClick={(e) => e.stopPropagation()}
+            onSubmit={handleQuotePasswordSubmit}
+            className="w-full max-w-sm rounded-2xl p-6 shadow-xl"
+            style={{ background: theme.bg }}
+          >
+            <h3 className="text-lg font-bold mb-2" style={{ color: theme.accent }}>
+              הצעת מחיר PDF
+            </h3>
+            <p className="text-sm mb-4" style={{ color: theme.textMuted }}>
+              הצעת המחיר כוללת מחירים, ולכן ההורדה מוגנת בסיסמה.
+            </p>
+            <input
+              type="text"
+              inputMode="numeric"
+              autoFocus
+              value={quotePasswordInput}
+              onChange={(e) => {
+                setQuotePasswordInput(e.target.value);
+                setQuoteError(null);
+              }}
+              placeholder="הזן סיסמה"
+              className="w-full rounded-lg border px-4 py-2 text-base mb-2 text-center tracking-widest"
+              style={{ borderColor: theme.stone, background: "white", color: theme.text }}
+            />
+            {quoteError && (
+              <p className="text-sm mb-2" style={{ color: theme.accent }}>
+                {quoteError}
+              </p>
+            )}
+            <div className="flex gap-3 mt-4">
+              <button
+                type="button"
+                onClick={closeQuoteModal}
+                className="flex-1 rounded-full px-4 py-2 text-sm font-semibold border"
+                style={{ borderColor: theme.stone, color: theme.textMuted }}
+              >
+                ביטול
+              </button>
+              <button
+                type="submit"
+                disabled={quoteLoading || !quotePasswordInput}
+                className="flex-1 rounded-full px-4 py-2 text-sm font-semibold text-white shadow disabled:opacity-50"
+                style={{ background: theme.accent }}
+              >
+                {quoteLoading ? "בודק..." : "הורדה"}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
 
       {/* Lightbox */}
       {lightbox && (

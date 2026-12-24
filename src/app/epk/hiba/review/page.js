@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import manifest from "@/lib/hibaGalleryManifest.json";
 
 // נבחרו מראש כברירת מחדל - תוצאה של סינון ידני קודם (תמונות הופעה בלבד, לא
@@ -21,6 +21,14 @@ export default function HibaGalleryReviewPage() {
   const [filter, setFilter] = useState("הכל");
   const [status, setStatus] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [quotePassword, setQuotePassword] = useState(null);
+
+  useEffect(() => {
+    fetch("/api/hiba-epk/current-password")
+      .then((res) => res.json())
+      .then((data) => setQuotePassword(data.password))
+      .catch(() => {});
+  }, []);
 
   const sources = useMemo(() => ["הכל", ...new Set(manifest.map((m) => m.source))], []);
   const visible = useMemo(
@@ -78,6 +86,12 @@ export default function HibaGalleryReviewPage() {
         <h1 className="text-xl font-bold mb-2">בחירת תמונות לגלריית היבא</h1>
         <p className="text-sm text-gray-600 mb-3">
           {selected.size} תמונות מסומנות מתוך {manifest.length}. לחיצה על תמונה מסמנת/מבטלת סימון.
+        </p>
+        <p className="text-sm mb-3">
+          סיסמת הצעת המחיר (PDF) הנוכחית, מתחלפת אוטומטית כל חודש:{" "}
+          <span className="font-mono font-bold bg-gray-100 px-2 py-0.5 rounded">
+            {quotePassword ?? "..."}
+          </span>
         </p>
         <div className="flex flex-wrap items-center gap-2 mb-2">
           {sources.map((s) => (

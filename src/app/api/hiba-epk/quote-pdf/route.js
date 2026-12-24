@@ -2,15 +2,13 @@ import { renderToBuffer } from "@react-pdf/renderer";
 import { createElement } from "react";
 import { HibaEpkPdfDocument } from "@/components/ui/HibaEpkPdf";
 import { HIBA_BAND, HIBA_SHOWS, HIBA_NOTES, HIBA_CONTACT } from "@/lib/hibaEpk";
+import { getCurrentQuotePdfPassword } from "@/lib/hibaQuotePassword";
 
 export const dynamic = "force-dynamic";
 
-// סיסמה זמנית להורדת הצעת המחיר (כולל מחירים) - לשינוי בהמשך.
-const QUOTE_PDF_PASSWORD = process.env.HIBA_QUOTE_PDF_PASSWORD || "1234";
-
 export async function GET(request) {
   const password = new URL(request.url).searchParams.get("password") || "";
-  if (password !== QUOTE_PDF_PASSWORD) {
+  if (password !== getCurrentQuotePdfPassword()) {
     return Response.json({ error: "סיסמה שגויה" }, { status: 401 });
   }
   try {
