@@ -4,7 +4,7 @@ import { usePathname } from 'next/navigation'
 import Sidebar from './Sidebar'
 import BugReportButton from './BugReportButton'
 
-const PUBLIC_PATHS = ['/sign', '/book', '/login']
+const PUBLIC_PATHS = ['/sign', '/book', '/login', '/epk']
 
 export default function ConditionalShell({ children }) {
   const pathname = usePathname()

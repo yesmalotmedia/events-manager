@@ -12,6 +12,9 @@ export const HIBA_THEME = {
   textMuted: '#5B544B',
   accent:    '#C4552A',
   accentHover: '#A83D1E',
+  dark:      '#17130F',
+  darkText:  '#F3EDE4',
+  darkTextMuted: '#B7AE9F',
 }
 
 export const RUACH_THEME = {
