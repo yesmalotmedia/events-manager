@@ -114,16 +114,16 @@ function GallerySection({ images, placeholderCount = 6, onOpen }) {
         }
       `}</style>
       <div className="hiba-gallery-grid grid grid-cols-2 sm:grid-cols-3 gap-3">
+        {/* בנייד (רשת 2 טורים) מספר אי-זוגי של תמונות משאיר שורה אחרונה לא
+            סימטרית עם תמונה בודדת - לכן במקרה כזה מורידים בנייד תמונה אחת
+            (הראשונה, שבגלל ה-RTL יושבת למעלה-ימין). במספר זוגי (כמו 20)
+            זה לא נדרש - כל התמונות מתחלקות נקי גם בנייד. */}
         {images.map((img, i) => (
           <button
             key={i}
             onClick={() => onOpen(img)}
-            // בנייד (רשת 2 טורים) 9 תמונות משאירות שורה אחרונה לא סימטרית
-            // עם תמונה בודדת - לכן מורידים בנייד תמונה אחת (הראשונה, שבגלל
-            // ה-RTL יושבת למעלה-ימין: הזמר לבד עם הגיטרה). במחשב (3 טורים)
-            // 9 מתחלק בדיוק ל-3 שורות, אז היא חוזרת וכל 9 מוצגות.
             className={`aspect-[4/3] rounded-xl overflow-hidden focus:outline-none ${
-              i === 0 ? "hidden sm:block" : ""
+              i === 0 && images.length % 2 !== 0 ? "hidden sm:block" : ""
             }`}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -626,7 +626,7 @@ export default function HibaEpkPage() {
         <h2 className="text-2xl font-bold mb-6" style={{ color: theme.accent }}>
           רגעים מהבמה
         </h2>
-        <GallerySection images={HIBA_BAND.gallery.slice(0, 9)} onOpen={setLightbox} />
+        <GallerySection images={HIBA_BAND.gallery.slice(0, 20)} onOpen={setLightbox} />
       </FullScreenSection>
 
       {/* סקשן "הופעות קרובות" הוסר זמנית מהעמוד - הקוד שלו נשאר למטה בהערה

@@ -15,7 +15,13 @@ const VIEWER_BLOCKED_PAGES = [
   /^\/users(\/.*)?$/,
 ];
 
-export default withAuth(
+// דומיין ציבורי נפרד (תת-דומיין בדומיין שכבר בבעלותנו) שמוביל ישירות לעמוד
+// ה-EPK של היבא, בלי לחשוף את כתובת ה-Railway המכוערת. שכתוב בלבד (לא
+// redirect) כדי שכתובת הדפדפן תישאר הדומיין הנקי - וקורה לפני withAuth,
+// כדי שלא יידרש login לכתובת הזו.
+const HIBA_PUBLIC_HOSTS = ["hiba.thestreetspirit.com"];
+
+const authMiddleware = withAuth(
   function middleware(req) {
     const { token } = req.nextauth;
     const { pathname } = req.nextUrl;
@@ -44,6 +50,13 @@ export default withAuth(
     pages: { signIn: "/login" },
   },
 );
+
+export default function middleware(req, event) {
+  if (HIBA_PUBLIC_HOSTS.includes(req.nextUrl.hostname) && req.nextUrl.pathname === "/") {
+    return NextResponse.rewrite(new URL("/epk/hiba", req.url));
+  }
+  return authMiddleware(req, event);
+}
 
 export const config = {
   matcher: [
