@@ -56,7 +56,7 @@ export async function POST(request) {
     try {
       const { error } = await resend.emails.send({
         from: process.env.RESEND_FROM || "onboarding@resend.dev",
-        to: ["miel1983@gmail.com", "office@tsfat.org.il"],
+        to: ["miel1983@gmail.com", "office@tsfat.org.il", "tsfat@tsfat.org.il"],
         subject: `רוח צפת | ${tour.event_type} — פרטי חיוב`,
         html: `
           <div dir="rtl" style="font-family:Arial,sans-serif;max-width:600px;margin:auto;">
