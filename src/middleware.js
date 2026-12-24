@@ -24,6 +24,13 @@ const VIEWER_BLOCKED_PAGES = [
 // layout.js מזהה את הדומיין הציבורי בצד השרת (דרך headers()) ומעביר
 // isPublicHost ל-ConditionalShell, שלא מסתמך רק על ה-pathname - אחרת הדף
 // היה נעטף בטעות בסיידבר הניהול (נבדק ונצפה בפועל לפני התיקון הזה).
+//
+// בכוונה: שום קשר גלוי בין מערכת הניהול לדף היבא בשני הכיוונים.
+// 1) בדומיין hiba.thestreetspirit.com - שום נתיב ניהול (login/tours/
+//    accounting/וכו') לא נגיש בכלל, מחזיר 404 גנרי.
+// 2) בדומיין הניהול (Railway) - דף ה-EPK הציבורי וה-PDF שלו לא נגישים
+//    יותר משם, כדי שאף אחד לא יגלה דרך הדומיין הזה שיש קשר ללהקת היבא.
+const HIBA_PUBLIC_PAGE_PATHS = ["/epk/hiba", "/api/hiba-epk/quote-pdf"];
 
 const authMiddleware = withAuth(
   function middleware(req) {
@@ -57,15 +64,44 @@ const authMiddleware = withAuth(
 
 export default function middleware(req, event) {
   const forwardedHost = req.headers.get("x-forwarded-host") || req.nextUrl.hostname;
-  if (HIBA_PUBLIC_HOSTS.includes(forwardedHost) && req.nextUrl.pathname === "/") {
-    return NextResponse.rewrite(new URL("/epk/hiba", req.url));
+  const isHibaHost = HIBA_PUBLIC_HOSTS.includes(forwardedHost);
+  const { pathname } = req.nextUrl;
+
+  if (isHibaHost) {
+    if (pathname === "/") {
+      return NextResponse.rewrite(new URL("/epk/hiba", req.url));
+    }
+    if (HIBA_PUBLIC_PAGE_PATHS.includes(pathname)) {
+      return NextResponse.next();
+    }
+    // כל נתיב אחר שה-middleware הזה בכלל רואה (לפי ה-matcher למטה) שייך
+    // למערכת הניהול - לא לדף היבא. 404 גנרי, בלי login/redirect שיחשוף
+    // שיש כאן בכלל מערכת ניהול.
+    return new NextResponse(null, { status: 404 });
   }
+
+  // בדומיין הניהול: דף ה-EPK הציבורי וה-PDF שלו עברו לגמרי לדומיין
+  // hiba.thestreetspirit.com - לא נגישים יותר מכאן.
+  if (HIBA_PUBLIC_PAGE_PATHS.includes(pathname)) {
+    return new NextResponse(null, { status: 404 });
+  }
+
+  if (pathname === "/login") {
+    // תמיד נגיש בלי בדיקת auth (אחרת redirect-loop אל עצמו) - בדיוק
+    // כמו לפני שהוספנו אותו ל-matcher (כדי שהבדיקה למעלה תוכל לחסום
+    // אותו בדומיין הציבורי).
+    return NextResponse.next();
+  }
+
   return authMiddleware(req, event);
 }
 
 export const config = {
   matcher: [
     "/",
+    "/login",
+    "/epk/hiba",
+    "/api/hiba-epk/quote-pdf",
     "/tours/:path*",
     "/suppliers/:path*",
     "/products/:path*",

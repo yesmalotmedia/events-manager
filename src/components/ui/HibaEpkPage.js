@@ -624,7 +624,7 @@ export default function HibaEpkPage() {
       {/* Gallery */}
       <FullScreenSection id="gallery" background={theme.dark} dark nextId="contact">
         <h2 className="text-2xl font-bold mb-6" style={{ color: theme.accent }}>
-          רגעים מהבמה
+          רגעים מהדרך
         </h2>
         <GallerySection images={HIBA_BAND.gallery.slice(0, 20)} onOpen={setLightbox} />
         <p className="mt-4 text-xs" style={{ color: theme.darkTextMuted }}>
